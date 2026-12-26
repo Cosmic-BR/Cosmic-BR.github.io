@@ -20,7 +20,7 @@ const chatEmptyEl = $('chat-empty');
 // Versão do protocolo de mídia: vai no register e volta no peerView; se
 // alguém estiver com aba antiga (cache), o outro lado avisa em vez de
 // ficar no spinner sem explicação.
-const PROTO = 'tela5';
+const PROTO = 'tela6';
 // Caixa de entrada direta de mídia (media-signal.js): mediaId estável
 // nesta página, sobrevive a reconexões da sala.
 const MY_MEDIA_ID = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
@@ -563,7 +563,7 @@ function connect() {
         return;
       }
       sendRegister();
-    }, 3000);
+    }, 1000);
   };
 
   ws.onmessage = (event) => {
@@ -1081,6 +1081,11 @@ function ensureTile(peerId, media, stream = null) {
     // atribuir o stream e o convidado via um tile preto silencioso)
     const onFrame = () => {
       if (tile.video.videoWidth > 0) {
+        if (!tile.hasFrame && peerId !== state.selfId) {
+          const d = diagFor(peerId, media);
+          if (d.offerAt && !d.frameMs) d.frameMs = Date.now() - d.offerAt;
+          reportDiag(peerId, media);
+        }
         tile.hasFrame = true;
         tile.placeholder.hidden = true;
         if (tile.frameWatchdog) { clearTimeout(tile.frameWatchdog); tile.frameWatchdog = null; }
@@ -1125,7 +1130,7 @@ function diagFor(peerId, media) {
   const key = `${peerId}:${media}`;
   let d = mediaDiag.get(key);
   if (!d) {
-    d = { offers: 0, remoteDesc: 0, answers: 0, candRecv: 0, candAdded: 0, candErr: 0, localCand: 0, embedded: 0, gather: '-', policy: '-', lastError: '' };
+    d = { offers: 0, remoteDesc: 0, answers: 0, candRecv: 0, candAdded: 0, candErr: 0, localCand: 0, embedded: 0, gather: '-', policy: '-', lastError: '', offerAt: 0, frameMs: 0 };
     mediaDiag.set(key, d);
   }
   return d;
@@ -1139,7 +1144,9 @@ function diagSummary(peerId, media) {
   }
   const transport = (state.ws && state.ws._transport) || '?';
   const brokers = mediaChannel ? mediaChannel.brokersUp() : 0;
-  return `ICE:${ice} sinal:${sinal} ofertas:${d.offers} desc:${d.remoteDesc} resp:${d.answers} cand:${d.candAdded}/${d.candRecv} emb:${d.embedded} loc:${d.localCand} gather:${d.gather} pol:${d.policy} err:${d.candErr} via:${transport} brokers:${brokers}${d.lastError ? ' erro:' + d.lastError : ''}`;
+  const tempo = d.frameMs ? ` frame:${(d.frameMs / 1000).toFixed(1)}s`
+    : (d.offerAt ? ` aguardando:${Math.round((Date.now() - d.offerAt) / 1000)}s` : '');
+  return `ICE:${ice} sinal:${sinal} ofertas:${d.offers} desc:${d.remoteDesc} resp:${d.answers} cand:${d.candAdded}/${d.candRecv} emb:${d.embedded} loc:${d.localCand} gather:${d.gather} pol:${d.policy} err:${d.candErr} via:${transport} brokers:${brokers}${tempo}${d.lastError ? ' erro:' + d.lastError : ''}`;
 }
 function reportDiag(peerId, media) {
   if (!state.joined || peerId === state.selfId) return;
@@ -1374,7 +1381,10 @@ function tracksFor(kind) {
    tile, sem tentar de novo — convidado ficava no preto. Agora os dois lados
    tentam refazer a conexão com espera crescente (backoff), sem duplicar. */
 const recoveryState = new Map(); // chave -> { attempts, timer, lastRedo }
-const RECOVERY_DELAYS = [4000, 6000, 10000, 15000, 30000];
+// tela6: backoff curto. O antigo [4,6,10,15,30]s + watchdog assassinando
+// tentativa em checking + alternância relay contra TURN morto = ciclos
+// mortos em série somando ~5 min até uma tentativa sobreviver.
+const RECOVERY_DELAYS = [2000, 3000, 5000, 8000, 12000];
 
 function recoveryEntry(key) {
   let entry = recoveryState.get(key);
@@ -1396,17 +1406,18 @@ function resetRecovery(key) {
 function redoOutgoing(peerId, kind) {
   const entry = recoveryEntry(`out:${peerId}:${kind}`);
   const now = Date.now();
-  if (now - entry.lastRedo < 3000) return; // anti-loop: no máx. 1 refazer a cada 3s
+  if (now - entry.lastRedo < 1500) return; // anti-loop: no máx. 1 refazer a cada 1,5s
   entry.lastRedo = now;
   entry.redoCount = (entry.redoCount || 0) + 1;
   for (const [id, c] of [...outConns]) {
     if (c.peerId === peerId && c.media === kind) closeConn(outConns, id);
   }
   if (!state.joined || !local[kind]?.active || !state.peers.has(peerId)) return;
-  // alterna: tentativa ímpar normal, par só-relay (se o caminho direto
-  // está quebrado — mDNS/hairpin — o relay resolve; se o relay estiver
-  // morto, a próxima volta ao normal). Só com TURN configurado.
-  relayOnlyNextAttempt = Boolean(state.iceHasTurn && entry.redoCount % 2 === 0);
+  // tela6: SEM alternância relay-only. A tentativa normal já inclui
+  // candidatos relay quando há TURN; relay-only contra TURN morto era
+  // metade das tentativas jogadas fora. Relay forçado só se o usuário
+  // ligar "Impedir conexões diretas" com um TURN de verdade configurado.
+  relayOnlyNextAttempt = false;
   startOutgoingForPeer(peerId, kind)
     .catch((err) => console.error('[cosmic live] outgoing', err))
     .finally(() => { relayOnlyNextAttempt = false; });
@@ -1417,12 +1428,25 @@ function scheduleOutgoingRecovery(peerId, kind) {
   if (entry.timer) return;
   const delay = RECOVERY_DELAYS[Math.min(entry.attempts, RECOVERY_DELAYS.length - 1)];
   entry.attempts += 1;
+  // tela6 anti-assassinato: o timer antigo matava a tentativa SEGUINTE
+  // (criada pelo watchdog) com 4s de idade, antes da answer chegar.
+  // Agora ele só refaz se a tentativa atual for a mesma de quando foi
+  // agendado — ou se a nova já teve tempo de sobra (12s) e não conectou.
+  const knownIds = new Set([...outConns.keys()]);
   entry.timer = setTimeout(() => {
     entry.timer = null;
     if (!state.joined || !local[kind]?.active || !state.peers.has(peerId)) return;
-    // se já reconectou sozinho, não refaz
-    for (const c of outConns.values()) {
-      if (c.peerId === peerId && c.media === kind && c.pc.connectionState === 'connected') return;
+    for (const [id, c] of outConns) {
+      if (c.peerId !== peerId || c.media !== kind) continue;
+      if (c.pc.connectionState === 'connected') return;
+      const age = Date.now() - (c.createdAt || 0);
+      if (!knownIds.has(id) && age < 12000) {
+        // tentativa mais nova que este timer, ainda jovem: reagenda a
+        // checagem em vez de assassinar no meio do ICE checking
+        entry.attempts = Math.max(0, entry.attempts - 1);
+        scheduleOutgoingRecovery(peerId, kind);
+        return;
+      }
     }
     redoOutgoing(peerId, kind);
   }, delay);
@@ -1441,6 +1465,16 @@ function scheduleIncomingRecovery(peerId, media) {
     // ficava preto para sempre mesmo com ICE ok
     const tile = tiles.get(tileKey(peerId, media));
     if (tile && tile.hasFrame && tile.video.videoWidth > 0) return;
+    // tela6: não pede restart com ICE checking jovem — era o convidado
+    // assassinando a tentativa boa do host a cada poucos segundos
+    for (const c of inConns.values()) {
+      if (c.peerId === peerId && c.media === media &&
+          c.pc.iceConnectionState === 'checking' &&
+          Date.now() - (c.createdAt || 0) < 15000) {
+        scheduleIncomingRecovery(peerId, media);
+        return;
+      }
+    }
     // quem oferece é o remetente: pede para ele refazer a conexão
     sendSignal(peerId, { kind: 'restart-request', media });
     scheduleIncomingRecovery(peerId, media);
@@ -1456,20 +1490,41 @@ function scheduleIncomingRecovery(peerId, media) {
    descricao, que comprovadamente atravessa. Trickle avulso continua
    como reforco pra candidato tardio. Servidor ICE morto trava o
    gathering por >8s, entao o timeout e obrigatorio. */
-const ICE_GATHER_TIMEOUT_MS = 2500;
-function waitIceGathering(pc, timeoutMs = ICE_GATHER_TIMEOUT_MS) {
+/* Trickle-first (tela6): esperar gathering completo custava 2,5s da
+   oferta + 2,5s da answer EM SÉRIE em toda tentativa (servidor ICE morto
+   nunca completa). Agora a descrição sai assim que existe candidato útil
+   (srflx/relay + 150ms de graça, ou gathering completo), com teto de
+   700ms — candidatos já embutidos no SDP parcial e o resto vai por
+   trickle + lote reenviado, como o GoLive faz pelo WS dele. */
+const ICE_GATHER_TIMEOUT_MS = 700;
+function waitIceGathering(pc, existingCandidates = [], timeoutMs = ICE_GATHER_TIMEOUT_MS) {
   if (!pc || pc.iceGatheringState === 'complete') return Promise.resolve('complete');
   return new Promise((resolve) => {
     let done = false;
+    let graceTimer = null;
     const finish = (how) => {
       if (done) return;
       done = true;
+      if (graceTimer) clearTimeout(graceTimer);
       try { pc.removeEventListener('icegatheringstatechange', check); } catch { /* ignore */ }
+      try { pc.removeEventListener('icecandidate', onCand); } catch { /* ignore */ }
       resolve(how);
     };
     const check = () => { if (pc.iceGatheringState === 'complete') finish('complete'); };
+    const onCand = (ev) => {
+      const c = ev && ev.candidate;
+      if (!c) { finish('complete'); return; }
+      const type = c.type || (String(c.candidate || '').match(/ typ (\w+)/) || [])[1];
+      if ((type === 'srflx' || type === 'relay') && !graceTimer) {
+        graceTimer = setTimeout(() => finish('util'), 150);
+      }
+    };
     try { pc.addEventListener('icegatheringstatechange', check); } catch { /* ignore */ }
+    try { pc.addEventListener('icecandidate', onCand); } catch { /* ignore */ }
     setTimeout(() => finish('timeout'), timeoutMs);
+    // candidato util pode ter chegado durante createOffer/createAnswer,
+    // antes deste listener existir: olha os ja colhidos tambem
+    for (const c of existingCandidates || []) onCand({ candidate: c });
     check();
   });
 }
@@ -1503,7 +1558,7 @@ async function startOutgoingForPeer(peerId, kind) {
     scheduleOutgoingRecovery(peerId, kind);
     return;
   }
-  const conn = { pc, peerId, media: kind, pending: [], localCandidates: [] };
+  const conn = { pc, peerId, media: kind, pending: [], localCandidates: [], createdAt: Date.now() };
   const outDiag = diagFor(peerId, kind);
   outDiag.policy = (!relayZeroFallback && (forceRelayActive() || relayOnlyNextAttempt)) ? 'relay' : 'direto';
   conn.relayOnly = outDiag.policy === 'relay';
@@ -1526,10 +1581,16 @@ async function startOutgoingForPeer(peerId, kind) {
   pc.onconnectionstatechange = () => {
     if (pc.connectionState === 'connected') {
       resetRecovery(`out:${peerId}:${kind}`);
+      recoveryEntry(`out:${peerId}:${kind}`).failStreak = 0;
     } else if (pc.connectionState === 'failed') {
       if (outConns.get(connId)?.pc === pc) {
         closeConn(outConns, connId);
-        scheduleOutgoingRecovery(peerId, kind);
+        // tela6: failed refaz ja nas 2 primeiras; depois backoff, senao
+        // rede impossivel vira churn infinito de PC/oferta a cada 1,5s
+        const entry = recoveryEntry(`out:${peerId}:${kind}`);
+        entry.failStreak = (entry.failStreak || 0) + 1;
+        if (entry.failStreak <= 2) redoOutgoing(peerId, kind);
+        else scheduleOutgoingRecovery(peerId, kind);
       }
     } else if (pc.connectionState === 'disconnected') {
       // disconnected pode voltar sozinho: espera a graça do backoff
@@ -1545,7 +1606,7 @@ async function startOutgoingForPeer(peerId, kind) {
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
     applyQualityToConn(conn);
-    outDiag.gather = await waitIceGathering(pc);
+    outDiag.gather = await waitIceGathering(pc, conn.localCandidates);
     if (outConns.get(connId)?.pc !== pc) return; // refeita/fechada durante a espera
     const epochKey = `${peerId}:${kind}`;
     // base temporal: epoch nunca volta pra 1 quando o convidado reconecta
@@ -1564,7 +1625,7 @@ async function startOutgoingForPeer(peerId, kind) {
     // até vir answer (o receptor trata oferta repetida da mesma connId)
     let resends = 0;
     conn.offerTimer = setInterval(() => {
-      if (outConns.get(connId)?.pc !== pc || pc.signalingState !== 'have-local-offer' || resends >= 4) {
+      if (outConns.get(connId)?.pc !== pc || pc.signalingState !== 'have-local-offer' || resends >= 8) {
         clearInterval(conn.offerTimer);
         return;
       }
@@ -1574,7 +1635,7 @@ async function startOutgoingForPeer(peerId, kind) {
       if (conn.localCandidates.length) {
         sendSignal(peerId, { kind: 'candidates', connId, list: conn.localCandidates });
       }
-    }, 4000);
+    }, 1200);
     // Lote de candidatos reenviado ate o ICE comecar a checar, independente
     // da answer (antes o host so reenviava junto do reenvio da oferta e,
     // quando a answer chegava, nunca mais — candidato perdido era definitivo)
@@ -1582,7 +1643,7 @@ async function startOutgoingForPeer(peerId, kind) {
     conn.candTimer = setInterval(() => {
       const ice = pc.iceConnectionState;
       if (outConns.get(connId)?.pc !== pc || ice === 'checking' || ice === 'connected' ||
-          ice === 'completed' || candResends >= 6) {
+          ice === 'completed' || candResends >= 10) {
         clearInterval(conn.candTimer);
         conn.candTimer = null;
         return;
@@ -1591,7 +1652,7 @@ async function startOutgoingForPeer(peerId, kind) {
       if (conn.localCandidates.length) {
         sendSignal(peerId, { kind: 'candidates', connId, list: conn.localCandidates });
       }
-    }, 4000);
+    }, 1200);
     // Relay-only com ZERO candidatos = TURN nao concedeu (staticauth morto
     // ou forceRelay persistido): nao espera 14s de spinner, refaz direto ja
     if (conn.relayOnly) {
@@ -1609,7 +1670,8 @@ async function startOutgoingForPeer(peerId, kind) {
     conn.connectWatchdog = setTimeout(() => {
       if (outConns.get(connId)?.pc !== pc) return;
       if (pc.connectionState === 'connected') return;
-      scheduleOutgoingRecovery(peerId, kind);
+      // tela6: UMA ação só. Antes agendava recuperação E refazia junto;
+      // o timer agendado depois assassinava a tentativa nova.
       redoOutgoing(peerId, kind);
     }, 14000);
   } catch (err) {
@@ -1682,6 +1744,29 @@ function preferSafeCodecs(pc) {
   } catch { /* ignore */ }
 }
 
+/* Fast-start (ideia do GoLive): x-google-start-bitrate no answer faz o
+   encoder já nascer em ~1,2 Mbps em vez de ramp-up borrado nos 1ºs segundos. */
+function mungeStartBitrate(sdp) {
+  if (typeof sdp !== 'string' || sdp.includes('x-google-start-bitrate')) return sdp;
+  const lines = sdp.split(/\r\n|\n/);
+  const videoCodecs = new Set();
+  let inVideo = false;
+  for (const line of lines) {
+    if (line.startsWith('m=')) inVideo = line.startsWith('m=video');
+    if (!inVideo) continue;
+    const m = line.match(/^a=rtpmap:(\d+) (VP8|VP9|H264|AV1)\//i);
+    if (m) videoCodecs.add(m[1]);
+  }
+  inVideo = false;
+  return lines.map((line) => {
+    if (line.startsWith('m=')) inVideo = line.startsWith('m=video');
+    if (!inVideo) return line;
+    const m = line.match(/^a=fmtp:(\d+) /);
+    if (m && videoCodecs.has(m[1])) return line + ';x-google-start-bitrate=1200';
+    return line;
+  }).join('\r\n');
+}
+
 async function handleSignal(from, data) {
   if (data.kind === 'diag') {
     const prev = peerDiag.get(from) || {};
@@ -1707,6 +1792,7 @@ async function handleSignal(from, data) {
       const media = data.media === 'screen' || data.media === 'camera' || data.media === 'mic' ? data.media : 'camera';
       const diag = diagFor(from, media);
       diag.offers += 1;
+      if (!diag.offerAt || diag.frameMs) { diag.offerAt = Date.now(); diag.frameMs = 0; }
       sendAckTo(from, 'offer-received', connId, media);
       // reordenação MQTT: oferta velha chegando depois da nova fecharia a
       // conexão boa. Epoch monotônico por remetente/mídia resolve.
@@ -1735,7 +1821,7 @@ async function handleSignal(from, data) {
           console.error('[cosmic live] RTCPeerConnection', err);
           return;
         }
-        conn = { pc, peerId: from, media, pending: [], localCandidates: [] };
+        conn = { pc, peerId: from, media, pending: [], localCandidates: [], createdAt: Date.now() };
         diag.policy = 'direto';
         try {
           pc.addEventListener('icecandidateerror', (ev) => {
@@ -1753,6 +1839,8 @@ async function handleSignal(from, data) {
           }
         };
         pc.ontrack = (ev) => {
+          try { if (ev.receiver) ev.receiver.playoutDelayHint = 0.1; } catch { /* ignore */ }
+          diag.trackAt = diag.trackAt || Date.now();
           let stream = ev.streams && ev.streams[0];
           if (!stream) {
             stream = conn.remoteStream || new MediaStream();
@@ -1798,7 +1886,7 @@ async function handleSignal(from, data) {
         flushPending(conn);
         const answer = await conn.pc.createAnswer();
         await conn.pc.setLocalDescription(answer);
-        diag.gather = await waitIceGathering(conn.pc);
+        diag.gather = await waitIceGathering(conn.pc, conn.localCandidates);
         if (inConns.get(connId)?.pc !== conn.pc) return; // substituida durante a espera
         const answerMsg = {
           kind: 'description',
@@ -1816,7 +1904,7 @@ async function handleSignal(from, data) {
         conn.answerTimer = setInterval(() => {
           const ice = conn.pc.iceConnectionState;
           if (inConns.get(connId)?.pc !== conn.pc || ice === 'checking' || ice === 'connected' ||
-              ice === 'completed' || resends >= 4) {
+              ice === 'completed' || resends >= 8) {
             clearInterval(conn.answerTimer);
             conn.answerTimer = null;
             return;
@@ -1826,7 +1914,7 @@ async function handleSignal(from, data) {
           if (conn.localCandidates.length) {
             sendSignal(from, { kind: 'candidates', connId, list: conn.localCandidates });
           }
-        }, 4000);
+        }, 1200);
       } catch (err) {
         console.error('[cosmic live] falha ao responder oferta', err);
         diag.lastError = 'responder:' + (err && err.name || 'erro');
@@ -1845,7 +1933,13 @@ async function handleSignal(from, data) {
       diagFor(from, conn.media).answers += 1;
       try {
         if (conn.pc.signalingState === 'have-local-offer') {
-          await conn.pc.setRemoteDescription({ type: 'answer', sdp: desc.sdp });
+          try {
+            await conn.pc.setRemoteDescription({ type: 'answer', sdp: mungeStartBitrate(desc.sdp) });
+          } catch (err) {
+            // enfeite nao pode derrubar a conexao: SDP cru na hora
+            diagFor(from, conn.media).lastError = 'munge:' + (err && err.name || 'erro');
+            await conn.pc.setRemoteDescription({ type: 'answer', sdp: desc.sdp });
+          }
           flushPending(conn);
         }
       } catch (err) {
@@ -1924,7 +2018,7 @@ function rtcConfig(incoming = false) {
     iceServers: iceServers.length ? iceServers : [{ urls: 'stun:stun.l.google.com:19302' }],
     bundlePolicy: 'max-bundle',
     rtcpMuxPolicy: 'require',
-    iceCandidatePoolSize: 4
+    iceCandidatePoolSize: 1
   };
   if (!incoming && !relayZeroFallback && (forceRelayActive() || relayOnlyNextAttempt)) config.iceTransportPolicy = 'relay';
   if (!incoming && relayZeroFallback) relayZeroFallback = false; // vale so pra uma tentativa

@@ -11,14 +11,10 @@
   if (typeof window === 'undefined') return;
 
   const cfg = window.COSMIC_STATIC || {};
-  // openrelay.metered.ca (login fixo) foi descontinuado e virou blackhole;
-  // o endpoint sem cadastro atual é o staticauth com credencial temporária.
+  // STUN-only (tela6): o TURN staticauth.openrelay morreu (blackhole medido)
+  // e só travava o gathering. TURN próprio entra pelo config.js.
   const DEFAULT_ICE = [
-    { urls: ['stun:stun.l.google.com:19302', 'stun:stun1.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] },
-    {
-      urls: ['turn:staticauth.openrelay.metered.ca:80', 'turn:staticauth.openrelay.metered.ca:443', 'turn:staticauth.openrelay.metered.ca:443?transport=tcp', 'turns:staticauth.openrelay.metered.ca:443?transport=tcp'],
-      staticAuthSecret: 'openrelayprojectsecret'
-    }
+    { urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }
   ];
 
   /* SHA-1 + HMAC síncronos (WebCrypto é assíncrono e iceServers() precisa
