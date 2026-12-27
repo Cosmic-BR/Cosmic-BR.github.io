@@ -785,7 +785,11 @@
     if (!media) return;
     const height = Number(msg.height);
     if (!Number.isFinite(height) || height < 1 || height > 4320) return;
-    sessionSend(target, { type: 'view-quality', from: client.id, media, height: Math.round(height) });
+    const tiles = Math.max(1, Math.min(24, Number(msg.tiles) || 1));
+    sessionSend(target, {
+      type: 'view-quality', from: client.id, media,
+      height: Math.round(height), tiles, fullscreen: msg.fullscreen === true
+    });
   }
 
   function hostRefreshConns(host, client) {

@@ -20,7 +20,7 @@ const chatEmptyEl = $('chat-empty');
 // Versão do protocolo de mídia: vai no register e volta no peerView; se
 // alguém estiver com aba antiga (cache), o outro lado avisa em vez de
 // ficar no spinner sem explicação.
-const PROTO = 'tela7';
+const PROTO = 'tela8';
 // Caixa de entrada direta de mídia (media-signal.js): mediaId estável
 // nesta página, sobrevive a reconexões da sala.
 const MY_MEDIA_ID = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
@@ -30,7 +30,7 @@ let mediaChannel = null;
 let mediaChannelHandle = '';
 const pendingMediaSignals = []; // [fromMediaId, data] sem peer conhecido ainda
 const peerDiag = new Map(); // peerId -> último diag reportado por ele
-let protoWarned = false;
+let protoBannerEl = null;
 
 const state = {
   handle: '',
@@ -72,39 +72,60 @@ const QUALITY_STORAGE = {
   bitrateManual: 'cosmic:shareBitrateManual'
 };
 
-// Mesmas opções do Go Live — incluindo as que lá são pagas (2K, 4K, 120/240 fps,
-// 16/32 Mbps e conexão sem limite), liberadas aqui de graça.
+// Escada tela8: só opções que mudam de verdade. 4K/120-240fps/32Mbps
+// saíram (mesh sem simulcast: cada espectador é uma cópia no upload;
+// opção que a rede/CPU nunca entrega é só nome). 900p entra no meio.
 const RESOLUTION_OPTIONS = [
-  { value: '576p', label: '576p', width: 1024, height: 576 },
+  { value: '480p', label: '480p', width: 854, height: 480 },
   { value: '720p', label: '720p', width: 1280, height: 720 },
+  { value: '900p', label: '900p', width: 1600, height: 900 },
   { value: '1080p', label: 'Full HD (1080p)', width: 1920, height: 1080 },
-  { value: '1440p', label: '2K (1440p)', width: 2560, height: 1440 },
-  { value: '2160p', label: '4K (2160p)', width: 3840, height: 2160 }
+  { value: '1440p', label: '2K (1440p)', width: 2560, height: 1440 }
 ];
-const FPS_OPTIONS = [15, 24, 30, 60, 120, 240];
+const FPS_OPTIONS = [15, 24, 30, 60];
+// Bitrate: "Automático" acompanha o preset (e é o caminho de volta de
+// quem mexeu na mão); manual é teto exato do sender.
 const BITRATE_OPTIONS = [
-  { value: 'low', kbps: 700, label: 'Bitrate baixo (~700 kbps)' },
-  { value: 'medium', kbps: 2000, label: 'Bitrate médio (~2 Mbps)' },
-  { value: 'high', kbps: 6000, label: 'Bitrate alto (~6 Mbps)' },
-  { value: 'par720', kbps: 4000, label: 'Bitrate 720p (~4 Mbps)' },
-  { value: 'par2k', kbps: 12000, label: 'Bitrate 2K (~12 Mbps)' },
-  { value: 'ultra', kbps: 8000, label: 'Bitrate ultra (~8 Mbps)' },
-  { value: 'maximo', kbps: 16000, label: 'Bitrate máximo (~16 Mbps)' },
-  { value: 'extremo', kbps: 32000, label: 'Bitrate extremo (~32 Mbps)' }
+  { value: 'auto', kbps: 0, label: 'Automático (pelo preset)' },
+  { value: 'low', kbps: 700, label: 'Manual ~700 kbps' },
+  { value: 'medium', kbps: 2000, label: 'Manual ~2 Mbps' },
+  { value: 'par720', kbps: 4000, label: 'Manual ~4 Mbps' },
+  { value: 'high', kbps: 6000, label: 'Manual ~6 Mbps' },
+  { value: 'ultra', kbps: 8000, label: 'Manual ~8 Mbps' },
+  { value: 'par2k', kbps: 12000, label: 'Manual ~12 Mbps' }
 ];
 const PROFILE_OPTIONS = [
-  { value: 'text', label: 'Texto / código', hint: 'prioriza nitidez' },
+  { value: 'text', label: 'Texto / código', hint: 'nitidez máxima, até 30 fps' },
   { value: 'balanced', label: 'Equilibrado', hint: 'nitidez e fluidez' },
   { value: 'motion', label: 'Vídeo / jogo', hint: 'prioriza fluidez' }
 ];
 const DEFAULT_QUALITY = {
   resolution: '1080p',
   fps: 30,
-  bitrate: 'high',
+  bitrate: 'auto',
   profile: 'balanced',
   smartQuality: true,
   forceRelay: false
 };
+// Teto automático por preset (30 fps): realista pra upload doméstico e
+// mesh — 1080p30 7 Mbps, 900p 5,5. fps escala (60 = 1,5x, teto 12).
+const PRESET_BITRATE_KBPS = { '480p': 1800, '720p': 4000, '900p': 5500, '1080p': 7000, '1440p': 10000 };
+function autoBitrateKbps(resolution, fps, profile) {
+  const effFps = profile === 'text' ? Math.min(fps, 30) : fps;
+  let kbps = PRESET_BITRATE_KBPS[resolution] || 7000;
+  if (effFps > 30) kbps = Math.round(kbps * Math.min(1.5, effFps / 30));
+  else if (effFps < 30) kbps = Math.round(kbps * Math.max(0.55, effFps / 30));
+  return Math.min(12000, Math.max(500, kbps));
+}
+function effectiveBitrateKbps() {
+  if (quality.bitrate === 'auto') return autoBitrateKbps(quality.resolution, quality.fps, quality.profile);
+  const spec = BITRATE_OPTIONS.find((o) => o.value === quality.bitrate);
+  return spec && spec.kbps ? spec.kbps : autoBitrateKbps(quality.resolution, quality.fps, quality.profile);
+}
+function effectiveFps() {
+  // Texto trava em 30: cada bit vai pra nitidez, não pra quadro extra
+  return quality.profile === 'text' ? Math.min(quality.fps, 30) : quality.fps;
+}
 
 function readStoredQuality(key) {
   try {
@@ -121,9 +142,18 @@ function writeStoredQuality(key, value) {
 }
 
 function loadQuality() {
-  const res = readStoredQuality(QUALITY_STORAGE.resolution);
-  const rawFps = Number(readStoredQuality(QUALITY_STORAGE.fps));
-  const bit = readStoredQuality(QUALITY_STORAGE.bitrate);
+  // migração tela8: valores salvos da escada velha caem no degrau vizinho
+  const resMap = { '576p': '480p', '2160p': '1440p' };
+  const bitMap = { maximo: 'par2k', extremo: 'par2k' };
+  let res = readStoredQuality(QUALITY_STORAGE.resolution);
+  if (resMap[res]) res = resMap[res];
+  let rawFps = Number(readStoredQuality(QUALITY_STORAGE.fps));
+  if (rawFps > 60) rawFps = 60;
+  let bit = readStoredQuality(QUALITY_STORAGE.bitrate);
+  if (bitMap[bit]) bit = bitMap[bit];
+  // quem nunca mexeu no bitrate na mão vira Automático (antes o acoplado
+  // gravava um valor fixo e parecia manual pra sempre)
+  if (readStoredQuality(QUALITY_STORAGE.bitrateManual) !== '1') bit = 'auto';
   const prof = readStoredQuality(QUALITY_STORAGE.profile);
   const smart = readStoredQuality(QUALITY_STORAGE.smartQuality);
   return {
@@ -137,25 +167,10 @@ function loadQuality() {
 }
 
 const quality = loadQuality();
-// Bitrate acoplado ao preset (tela7): trocar a resolução ajusta o bitrate
-// pro par dela, salvo se o dono mexeu no bitrate na mão. Na 1ª carga sem
-// flag manual, acopla uma vez (1080p sai de 6 pra 8 Mbps, 2K pra 12).
-const PRESET_BITRATE_KBPS = { '576p': 2000, '720p': 4000, '1080p': 8000, '1440p': 12000, '2160p': 16000 };
-let bitrateManual = readStoredQuality(QUALITY_STORAGE.bitrateManual) === '1';
-function coupledBitrateValue(resolution, fps) {
-  let target = PRESET_BITRATE_KBPS[resolution] || 8000;
-  if (fps >= 60) target = Math.round(target * 1.5);
-  const sorted = [...BITRATE_OPTIONS].sort((a, b) => a.kbps - b.kbps);
-  return (sorted.find((o) => o.kbps >= target) || sorted[sorted.length - 1]).value;
-}
-if (!bitrateManual) {
-  quality.bitrate = coupledBitrateValue(quality.resolution, quality.fps);
-  writeStoredQuality(QUALITY_STORAGE.bitrate, quality.bitrate);
-}
 /** caps por espectador recebidos pelo controle inteligente: `${peerId}|${media}` → {height} */
 const viewCaps = new Map();
-const trackFpsApplied = new WeakMap();
-const trackResApplied = new WeakMap();
+const senderParamQueues = new WeakMap(); // sender -> {chain, seq}
+const trackConstraintQueues = new WeakMap(); // track -> {chain, seq, sig}
 
 /** @type {Map<string, {pc: RTCPeerConnection, peerId: string, media: string, pending: any[]}>} */
 const outConns = new Map();
@@ -851,14 +866,35 @@ function onRoomState(msg) {
 }
 
 function warnProtoMismatch() {
-  if (protoWarned) return;
-  for (const p of state.peers.values()) {
-    if (p.proto && p.proto !== PROTO) {
-      protoWarned = true;
-      toast('Alguém está com uma versão antiga do Cosmic Live. Peça pra recarregar a página.');
-      return;
-    }
+  // Banner persistente (tela8): toast de 3s ninguém via. Sem proto =
+  // aba de antes do handshake, também conta como versão antiga.
+  const outdated = [...state.peers.values()].some((peer) => peer.proto !== PROTO);
+  if (!outdated) {
+    if (protoBannerEl) protoBannerEl.hidden = true;
+    return;
   }
+  if (!protoBannerEl) {
+    protoBannerEl = document.createElement('div');
+    protoBannerEl.id = 'proto-banner';
+    protoBannerEl.setAttribute('role', 'alert');
+    protoBannerEl.style.cssText = 'position:fixed;left:50%;transform:translateX(-50%);'
+      + 'top:calc(10px + env(safe-area-inset-top, 0px));z-index:120;max-width:min(560px,94vw);'
+      + 'display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:12px;'
+      + 'background:#2a1538;border:1px solid #a855f7;color:#f3e8ff;font-size:0.82rem;line-height:1.35;'
+      + 'box-shadow:0 12px 32px rgba(0,0,0,.55)';
+    const text = document.createElement('span');
+    text.textContent = 'Alguém está numa versão antiga do Cosmic Live (aba em cache). '
+      + 'Peça pra essa pessoa recarregar a página — se foi você que ficou pra trás:';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.textContent = 'Recarregar';
+    btn.style.cssText = 'flex:0 0 auto;min-height:40px;padding:6px 14px;border-radius:9px;'
+      + 'border:0;background:#a855f7;color:#fff;font-weight:700;cursor:pointer';
+    btn.addEventListener('click', () => location.reload());
+    protoBannerEl.append(text, btn);
+    document.body.append(protoBannerEl);
+  }
+  protoBannerEl.hidden = false;
 }
 
 function normalizePeer(p) {
@@ -903,6 +939,7 @@ function onPeerLeft(id) {
   removePeerAudios(id);
   renderParticipants();
   updateStageVisibility();
+  warnProtoMismatch();
 }
 
 function onPeerRenamed(msg) {
@@ -1215,9 +1252,21 @@ async function showTileDiag(tile) {
   for (const c of inConns.values()) {
     if (c.peerId === tile.peerId && c.media === tile.media) conn = c;
   }
-  if (!conn) {
+  const showOverlay = (text) => {
+    tile.placeholderText.textContent = text;
     tile.placeholder.hidden = false;
-    tile.placeholderText.textContent = 'Sem conexão de mídia ainda — pedindo de novo…';
+    tile.placeholder.style.background = 'rgba(5,5,8,0.78)';
+    tile.placeholder.style.padding = '10px';
+    tile.placeholder.style.textAlign = 'center';
+    clearTimeout(tile.diagTimer);
+    tile.diagTimer = setTimeout(() => {
+      tile.placeholder.style.background = '';
+      tile.placeholder.style.padding = '';
+      if (tile.hasFrame && tile.video.videoWidth > 0) tile.placeholder.hidden = true;
+    }, 7000);
+  };
+  if (!conn) {
+    showOverlay('Sem conexão de mídia ainda — pedindo de novo…');
     scheduleIncomingRecovery(tile.peerId, tile.media);
     return;
   }
@@ -1236,16 +1285,16 @@ async function showTileDiag(tile) {
         if (tile.video.videoWidth > 0) extra += ` recv:${tile.video.videoWidth}x${tile.video.videoHeight}`;
         const mbps = tileStatsMbps(tile, r.bytesReceived || 0);
         if (mbps) extra += ` ${mbps} Mbps`;
+        if (r.framesPerSecond) extra += ` ${Math.round(r.framesPerSecond)}fps`;
         const codec = r.codecId ? stats.get(r.codecId) : null;
         if (codec?.mimeType) extra += ` codec:${codec.mimeType.split('/')[1]}`;
       }
     });
-  } catch { /* ignore */ }
-  tile.placeholder.hidden = tile.hasFrame && tile.video.videoWidth > 0;
-  if (!tile.placeholder.hidden) {
-    tile.placeholderText.textContent =
-      `ICE:${pc.iceConnectionState} conn:${pc.connectionState} sinal:${pc.signalingState}${extra}`;
+  } catch (err) {
+    console.warn('[cosmic live] diag getStats', err);
   }
+  // tela8: toque mostra o diag MESMO com o vídeo tocando (antes só sem frame)
+  showOverlay(`ICE:${pc.iceConnectionState} conn:${pc.connectionState} sinal:${pc.signalingState}${extra}`);
 }
 
 function removeTile(key) {
@@ -1640,7 +1689,7 @@ async function startOutgoingForPeer(peerId, kind) {
   try {
     const stream = new MediaStream(tracks);
     for (const track of tracks) pc.addTrack(track, stream);
-    preferSafeCodecs(pc);
+    preferSafeCodecs(pc, kind);
     applyQualityToConn(conn);
     const offer = await pc.createOffer();
     await pc.setLocalDescription(offer);
@@ -1757,30 +1806,60 @@ function adoptOrphanCandidates(connId, conn) {
   for (const c of e.list) conn.pending.push(c);
 }
 
-// VP8 primeiro (decoder garantido no Android), H.264 depois, VP9 por último;
-// AV1 fora: em muito celular ele negocia e não decodifica (preto com bytes).
-function preferSafeCodecs(pc) {
+// Codec (tela8, decidido por medição 1080p30/7Mbps texto: H264 nitidez
+// 9,65 a ~2,1 Mbps sem ramp; VP8 9,26 a ~3,9 Mbps com ramp — prova8/
+// codec-ab.json). Tela: H264 primeiro igual GoLive, packetization-mode=1
+// + Constrained Baseline (42e01f) na frente, pm=0 por último; nível 3.1
+// NÃO travou 1080p no harness (1920x1080 entregue), sem munge de nível.
+// Câmera mantém VP8 primeiro. AV1 fora: negocia e não decodifica em
+// muito celular (preto com bytes).
+function orderedCodecs(media) {
+  const caps = RTCRtpSender.getCapabilities && RTCRtpSender.getCapabilities('video');
+  if (!caps || !caps.codecs) return [];
+  const fmtp = (c) => String(c.sdpFmtpLine || '').toLowerCase();
+  const h264Rank = (c) => {
+    const f = fmtp(c);
+    const pm = /packetization-mode=1/.test(f) ? 0 : 6; // pm=0 por último entre H264
+    const profile = /profile-level-id=42e0/.test(f) ? 0
+      : /profile-level-id=4200/.test(f) ? 1
+      : /profile-level-id=4d00/.test(f) ? 2 : 3;
+    return pm + profile;
+  };
+  const rank = (c) => {
+    const m = String(c.mimeType || '').toLowerCase();
+    if (m.endsWith('/av1')) return 99;
+    if (media === 'screen') {
+      if (m.endsWith('/h264')) return h264Rank(c);
+      if (m.endsWith('/vp8')) return 20;
+      if (m.endsWith('/vp9')) return 30;
+      return 25; // rtx/red/ulpfec acompanham
+    }
+    if (m.endsWith('/vp8')) return 0;
+    if (m.endsWith('/h264')) return 10 + h264Rank(c);
+    if (m.endsWith('/vp9')) return 30;
+    return 25;
+  };
+  return caps.codecs.filter((c) => rank(c) < 99)
+    .sort((a, b) => rank(a) - rank(b));
+}
+function preferSafeCodecs(pc, media) {
   try {
-    const caps = RTCRtpSender.getCapabilities && RTCRtpSender.getCapabilities('video');
-    if (!caps || !caps.codecs) return;
-    const rank = (mime) => {
-      const m = String(mime || '').toLowerCase();
-      if (m.endsWith('/vp8')) return 0;
-      if (m.endsWith('/h264')) return 1;
-      if (m.endsWith('/vp9')) return 2;
-      if (m.endsWith('/av1')) return 9;
-      return 3; // rtx/red/ulpfec acompanham
-    };
-    const codecs = caps.codecs.filter((c) => rank(c.mimeType) < 9)
-      .sort((a, b) => rank(a.mimeType) - rank(b.mimeType));
+    const codecs = orderedCodecs(media);
     if (!codecs.length) return;
     for (const tr of pc.getTransceivers()) {
-      if (tr.sender && tr.sender.track && tr.sender.track.kind === 'video' &&
-          typeof tr.setCodecPreferences === 'function') {
-        try { tr.setCodecPreferences(codecs); } catch { /* ignore */ }
+      // receptor recvonly não tem sender.track: o guard antigo fazia a
+      // preferência do convidado ser no-op silencioso
+      const kind = (tr.sender && tr.sender.track && tr.sender.track.kind)
+        || (tr.receiver && tr.receiver.track && tr.receiver.track.kind);
+      if (kind === 'video' && typeof tr.setCodecPreferences === 'function') {
+        try { tr.setCodecPreferences(codecs); } catch (err) {
+          console.warn('[cosmic live] setCodecPreferences', media, err);
+        }
       }
     }
-  } catch { /* ignore */ }
+  } catch (err) {
+    console.warn('[cosmic live] preferSafeCodecs', media, err);
+  }
 }
 
 /* Fast-start (ideia do GoLive): x-google-start-bitrate no answer faz o
@@ -1921,7 +2000,7 @@ async function handleSignal(from, data) {
         diag.embedded = embeddedCandidateCount(desc.sdp);
         await conn.pc.setRemoteDescription({ type: 'offer', sdp: desc.sdp });
         diag.remoteDesc += 1;
-        preferSafeCodecs(conn.pc);
+        preferSafeCodecs(conn.pc, media);
         flushPending(conn);
         const answer = await conn.pc.createAnswer();
         await conn.pc.setLocalDescription(answer);
@@ -2025,7 +2104,7 @@ function resolutionSpec(value) {
 }
 
 function bitrateSpec(value) {
-  return BITRATE_OPTIONS.find((o) => o.value === value) || BITRATE_OPTIONS[2];
+  return BITRATE_OPTIONS.find((o) => o.value === value) || BITRATE_OPTIONS[0];
 }
 
 function hasTurnServer(servers) {
@@ -2074,15 +2153,29 @@ function persistQuality() {
 }
 
 function degradationFor(profile) {
-  if (profile === 'text') return 'maintain-resolution';
+  // Texto e Equilibrado seguram resolução (sob congestionamento cai o
+  // fps, não o texto); Fluidez segura o fps e deixa a resolução cair.
   if (profile === 'motion') return 'maintain-framerate';
-  return 'balanced';
+  return 'maintain-resolution';
 }
 
 function hintFor(profile, media) {
-  if (profile === 'text') return 'detail';
-  if (profile === 'motion') return 'motion';
-  return media === 'screen' ? 'detail' : 'motion';
+  if (media === 'screen') {
+    if (profile === 'text') return 'text';
+    if (profile === 'motion') return 'motion';
+    return 'detail';
+  }
+  return profile === 'motion' ? 'motion' : 'detail';
+}
+function applyContentHint(kind) {
+  const hint = hintFor(quality.profile, kind);
+  for (const track of local[kind]?.stream?.getVideoTracks?.() || []) {
+    if (track.contentHint !== hint) {
+      try { track.contentHint = hint; } catch (err) {
+        console.warn('[cosmic live] contentHint', kind, err);
+      }
+    }
+  }
 }
 
 function captureConstraints(soft = false) {
@@ -2092,7 +2185,7 @@ function captureConstraints(soft = false) {
     height: { ideal: spec.height },
     // "ideal" deixa o navegador entregar o mais perto que a tela/câmera conseguir;
     // o teto duro só é pedido no primeiro intento (com fallback macio se recusarem).
-    frameRate: soft ? { ideal: quality.fps } : { ideal: quality.fps, max: quality.fps }
+    frameRate: soft ? { ideal: effectiveFps() } : { ideal: effectiveFps(), max: effectiveFps() }
   };
 }
 
@@ -2115,18 +2208,20 @@ async function captureCameraStream(facingMode) {
   }
 }
 
-// Teto por espectador do "controle inteligente": quem está num quadradinho
-// recebe menos resolução/fps/bitrate; quem está em tela grande recebe o teto cheio.
-// Os degraus seguem as faixas do Go Live (até 4K/240 fps).
+// Controle inteligente (tela8): pra TELA ele NÃO reduz abaixo do preset
+// escolhido — resolução, fps e bitrate do preset chegam ao espectador
+// mesmo no tile retrato do celular (era a causa do "opção só de nome").
+// Exceção única: grade com 3+ tiles e sem tela cheia, onde o tile é
+// quadradinho de verdade. Câmera continua capando pelo tamanho do tile.
 function smartCapForTile(height) {
   if (!(height > 0)) return null;
   if (height <= 240) return { height: 360, fps: 24 };
   if (height <= 432) return { height: 480, fps: 30 };
   if (height <= 576) return { height: 576, fps: 30 };
   if (height <= 720) return { height: 720, fps: 30 };
+  if (height <= 900) return { height: 900, fps: 60 };
   if (height <= 1080) return { height: 1080, fps: 60 };
-  if (height <= 1440) return { height: 1440, fps: 120 };
-  if (height <= 2160) return { height: 2160, fps: 240 };
+  if (height <= 1440) return { height: 1440, fps: 60 };
   return null;
 }
 
@@ -2134,88 +2229,115 @@ function effectiveQualityFor(media, peerId) {
   const spec = resolutionSpec(quality.resolution);
   const base = {
     height: spec.height,
-    fps: quality.fps,
-    kbps: bitrateSpec(quality.bitrate).kbps,
+    fps: effectiveFps(),
+    kbps: effectiveBitrateKbps(),
     profile: quality.profile
   };
   if (!quality.smartQuality || media === 'mic' || !peerId) return base;
   const cap = viewCaps.get(`${peerId}|${media}`);
   if (!cap) return base;
+  if (media === 'screen') {
+    const grid = (cap.tiles || 1) >= 3 && !cap.fullscreen;
+    if (!grid) return base; // tile principal/único/fullscreen: preset inteiro
+  }
   const limit = smartCapForTile(cap.height);
   if (!limit) return base;
-  let height = Math.min(base.height, limit.height);
-  // piso de entrega pra tela (tela7): tile pequeno em retrato não pode
-  // derrubar a tela abaixo de 720p quando o preset é 1080p+ — o
-  // oversampling é o que mantém o texto legível no celular
-  if (media === 'screen' && base.height >= 1080) height = Math.max(height, 720);
+  const height = Math.min(base.height, limit.height);
   const fps = Math.min(base.fps, limit.fps);
-  // bitrate pela altura ENTREGUE (referência fixa), nunca punindo preset
-  // maior: antes 2K num tile pequeno saía com menos bitrate que 1080p
-  const ratio = Math.pow(height / base.height, 1.5) * Math.pow(fps / base.fps, 0.5);
+  if (height === base.height && fps === base.fps) return base;
   const refKbps = height <= 360 ? 1200 : height <= 480 ? 1800 : height <= 576 ? 2500
-    : height <= 720 ? 4000 : height <= 1080 ? 7000 : height <= 1440 ? 11000 : 18000;
-  const byRef = refKbps * Math.sqrt(fps / 30);
-  const kbps = Math.max(180, Math.round(Math.min(base.kbps, Math.max(byRef, base.kbps * ratio)) / 10) * 10);
+    : height <= 720 ? 4000 : height <= 900 ? 5500 : height <= 1080 ? 7000 : 10000;
+  const kbps = Math.max(180, Math.min(base.kbps, Math.round(refKbps * Math.sqrt(fps / 30))));
   return { ...base, height, fps, kbps };
 }
 
-// Resolução aplicada na hora (ideal): trocar 1080p → 2K/4K renegocia o que a
-// captura consegue entregar, sem reiniciar a transmissão nem pedir a tela de novo.
-function applyTrackResolution(kind) {
+// applyConstraints ÚNICO {width,height,frameRate}, serializado por track
+// (separados se revertiam) e conferido com getSettings depois.
+function applyTrackQuality(kind) {
   const spec = resolutionSpec(quality.resolution);
-  const sig = `${spec.width}x${spec.height}`;
+  const fps = effectiveFps();
+  const sig = `${spec.width}x${spec.height}@${fps}`;
   const tracks = local[kind]?.stream?.getVideoTracks?.() || [];
+  const chains = [];
   for (const track of tracks) {
     if (!track || track.readyState !== 'live') continue;
-    if (trackResApplied.get(track) === sig) continue;
-    trackResApplied.set(track, sig);
-    let base = {};
-    try {
-      base = track.getConstraints ? track.getConstraints() || {} : {};
-    } catch { /* ignore */ }
-    try {
-      const ret = track.applyConstraints({ ...base, width: { ideal: spec.width }, height: { ideal: spec.height } });
-      if (ret && typeof ret.then === 'function') {
-        ret.then(() => {
-          // as dimensões reais da captura mudaram: recalcula o scaleResolutionDownBy
-          for (const conn of outConns.values()) {
-            if (conn.media === kind) applyQualityToConn(conn);
-          }
-        }).catch(() => {
-          if (trackResApplied.get(track) === sig) trackResApplied.delete(track);
-        });
+    let q = trackConstraintQueues.get(track);
+    if (!q) { q = { chain: Promise.resolve(), seq: 0, sig: '' }; trackConstraintQueues.set(track, q); }
+    if (q.sig === sig) continue;
+    q.sig = sig;
+    const seq = ++q.seq;
+    q.chain = q.chain.then(async () => {
+      if (seq !== q.seq || track.readyState !== 'live') return; // só o último vale
+      let base = {};
+      try { base = track.getConstraints ? track.getConstraints() || {} : {}; } catch { /* ignore */ }
+      const attempt = (frameRate) => track.applyConstraints({
+        ...base,
+        width: { ideal: spec.width },
+        height: { ideal: spec.height },
+        frameRate
+      });
+      try {
+        await attempt({ ideal: fps, max: fps });
+      } catch (err) {
+        console.warn('[cosmic live] applyConstraints duro recusado', kind, sig, err);
+        try { await attempt({ ideal: fps }); } catch (err2) {
+          console.warn('[cosmic live] applyConstraints recusado', kind, sig, err2);
+          if (q.sig === sig) q.sig = '';
+          return;
+        }
       }
-    } catch {
-      if (trackResApplied.get(track) === sig) trackResApplied.delete(track);
-    }
+      let settings = {};
+      try { settings = track.getSettings ? track.getSettings() : {}; } catch { /* ignore */ }
+      if (settings.height && Math.abs(settings.height - spec.height) > 2
+          && settings.height < spec.height) {
+        // fonte menor que o preset (tela 1080p com preset 2K): normal,
+        // sender não inventa pixel; só registra pra diag não ser chute
+        console.info('[cosmic live] captura abaixo do preset', kind,
+          `${settings.width}x${settings.height}@${settings.frameRate || '?'}`, 'preset', sig);
+      }
+      for (const conn of outConns.values()) {
+        if (conn.media === kind) applyQualityToConn(conn);
+      }
+    }).catch((err) => console.warn('[cosmic live] applyTrackQuality', kind, err));
+    chains.push(q.chain);
   }
+  return Promise.all(chains);
 }
 
-function applyTrackFps(kind, fps) {
-  const tracks = local[kind]?.stream?.getVideoTracks?.() || [];
-  for (const track of tracks) {
-    if (!track || track.readyState !== 'live') continue;
-    if (trackFpsApplied.get(track) === fps) continue;
-    trackFpsApplied.set(track, fps);
-    let base = {};
-    try {
-      base = track.getConstraints ? track.getConstraints() || {} : {};
-    } catch { /* ignore */ }
-    const attempt = (frameRate) => {
-      try {
-        const ret = track.applyConstraints({ ...base, frameRate });
-        if (ret && typeof ret.catch === 'function') return ret;
-      } catch (err) {
-        return Promise.reject(err);
+// setParameters serializado por sender: fila, sempre o ÚLTIMO valor,
+// parâmetros relidos na hora de aplicar (retry com parâmetro velho
+// revertia a troca nova) e erro logado (nada de catch vazio).
+function queueSenderParams(sender, conn, build) {
+  let q = senderParamQueues.get(sender);
+  if (!q) { q = { chain: Promise.resolve(), seq: 0 }; senderParamQueues.set(sender, q); }
+  const seq = ++q.seq;
+  q.chain = q.chain.then(async () => {
+    if (seq !== q.seq) return;
+    const attempt = async (strip) => {
+      const params = sender.getParameters();
+      if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
+      build(params);
+      if (strip) {
+        delete params.degradationPreference;
+        for (const e of params.encodings) { delete e.priority; delete e.networkPriority; }
       }
-      return Promise.resolve();
+      await sender.setParameters(params);
     };
-    attempt({ ideal: fps, max: fps })
-      .catch(() => attempt({ ideal: fps }))
-      .catch(() => {
-        if (trackFpsApplied.get(track) === fps) trackFpsApplied.delete(track);
-      });
-  }
+    try {
+      await attempt(false);
+      if (conn) conn.lastQualityError = '';
+    } catch (err) {
+      console.warn('[cosmic live] setParameters', conn?.media, err);
+      try {
+        await attempt(true); // sem degradation/priority, valores ATUAIS
+        if (conn) conn.lastQualityError = 'sem-prioridade:' + (err?.name || 'erro');
+      } catch (err2) {
+        console.warn('[cosmic live] setParameters retry', conn?.media, err2);
+        if (conn) conn.lastQualityError = 'setParameters:' + (err2?.name || 'erro');
+      }
+    }
+  }).catch((err) => console.warn('[cosmic live] fila setParameters', err));
+  return q.chain;
 }
 
 function applyQualityToConn(conn) {
@@ -2223,79 +2345,51 @@ function applyQualityToConn(conn) {
   const pc = conn.pc;
   if (!pc || pc.signalingState === 'closed') return;
   const eff = effectiveQualityFor(conn.media, conn.peerId);
+  conn.effectiveQuality = eff;
 
   let senders = [];
   try {
     senders = pc.getSenders();
-  } catch {
+  } catch (err) {
+    console.warn('[cosmic live] getSenders', conn.media, err);
     return;
   }
 
   for (const sender of senders) {
     const track = sender.track;
     if (!track || track.kind !== 'video') continue;
-
     let settings = {};
     try {
       settings = track.getSettings ? track.getSettings() : {};
     } catch { /* ignore */ }
     const srcHeight = Number(settings.height) || resolutionSpec(quality.resolution).height;
     const scale = Math.round(Math.min(8, Math.max(1, srcHeight / eff.height)) * 100) / 100;
-
     const hint = hintFor(eff.profile, conn.media);
     if (track.contentHint !== hint) {
-      try { track.contentHint = hint; } catch { /* ignore */ }
-    }
-
-    let params;
-    try {
-      params = sender.getParameters();
-    } catch {
-      continue;
-    }
-    if (!params.encodings || params.encodings.length === 0) params.encodings = [{}];
-    params.encodings[0].active = true;
-    params.encodings[0].maxBitrate = Math.round(eff.kbps * 1000);
-    params.encodings[0].maxFramerate = eff.fps;
-    params.encodings[0].scaleResolutionDownBy = scale;
-    if (conn.media === 'screen') {
-      // tela ganha do resto no mesh; e sob congestionamento perde fps,
-      // não resolução (texto continua legível)
-      params.encodings[0].priority = 'high';
-      params.encodings[0].networkPriority = 'high';
-    }
-    params.degradationPreference = (conn.media === 'screen' && eff.profile !== 'motion')
-      ? 'maintain-resolution'
-      : degradationFor(eff.profile);
-
-    const apply = (p) => {
-      try {
-        const ret = sender.setParameters(p);
-        if (ret && typeof ret.catch === 'function') return ret;
-      } catch (err) {
-        return Promise.reject(err);
+      try { track.contentHint = hint; } catch (err) {
+        console.warn('[cosmic live] contentHint', conn.media, err);
       }
-      return Promise.resolve();
-    };
-    apply(params).catch(() => {
-      // alguns navegadores recusam degradationPreference: tenta de novo sem ele
-      if (!params.degradationPreference) return;
-      const copy = { ...params, encodings: params.encodings.map((e) => ({ ...e })) };
-      delete copy.degradationPreference;
-      for (const e of copy.encodings) { delete e.priority; delete e.networkPriority; }
-      apply(copy).catch(() => {});
+    }
+    queueSenderParams(sender, conn, (params) => {
+      params.encodings[0].active = true;
+      params.encodings[0].maxBitrate = Math.round(eff.kbps * 1000);
+      params.encodings[0].maxFramerate = eff.fps;
+      params.encodings[0].scaleResolutionDownBy = scale;
+      if (conn.media === 'screen') {
+        params.encodings[0].priority = 'high';
+        params.encodings[0].networkPriority = 'high';
+      }
+      params.degradationPreference = degradationFor(eff.profile);
     });
   }
-
-  applyTrackFps(conn.media, quality.fps);
 }
 
 function applyQualityToAll() {
+  applyContentHint('screen');
+  applyContentHint('camera');
   for (const conn of outConns.values()) applyQualityToConn(conn);
-  applyTrackResolution('screen');
-  applyTrackResolution('camera');
-  applyTrackFps('screen', quality.fps);
-  applyTrackFps('camera', quality.fps);
+  applyTrackQuality('screen');
+  applyTrackQuality('camera');
   syncQualityUi();
 }
 
@@ -2311,15 +2405,9 @@ function setQuality(patch) {
   }
   if (patch.bitrate && patch.bitrate !== quality.bitrate && BITRATE_OPTIONS.some((o) => o.value === patch.bitrate)) {
     quality.bitrate = patch.bitrate;
-    bitrateManual = true;
-    writeStoredQuality(QUALITY_STORAGE.bitrateManual, '1');
+    // Automático é o caminho de volta; manual fica até escolher Automático
+    writeStoredQuality(QUALITY_STORAGE.bitrateManual, patch.bitrate === 'auto' ? '0' : '1');
     changed = true;
-  } else if (!bitrateManual && (patch.resolution || patch.fps)) {
-    const coupled = coupledBitrateValue(quality.resolution, quality.fps);
-    if (coupled !== quality.bitrate) {
-      quality.bitrate = coupled;
-      changed = true;
-    }
   }
   if (patch.profile && patch.profile !== quality.profile && PROFILE_OPTIONS.some((o) => o.value === patch.profile)) {
     quality.profile = patch.profile;
@@ -2341,9 +2429,6 @@ function setQuality(patch) {
   }
   persistQuality();
   if (relayChanged) {
-    // a política de ICE só vale para conexões novas: refaz as minhas de saída e
-    // pede para os outros refazerem as de saída deles para mim (assim as duas
-    // pontas usam a política nova — relay de verdade, sem vazar IP direto)
     restartAllConnections();
     if (state.joined && state.ws && state.ws.readyState === WebSocket.OPEN) send({ type: 'refresh-conns' });
   }
@@ -2373,7 +2458,7 @@ function onRefreshConns(msg) {
 }
 
 function observeRemoteTile(tile, peerId, media) {
-  let last = -1;
+  let last = '';
   let timer = null;
   let closed = false;
 
@@ -2384,10 +2469,19 @@ function observeRemoteTile(tile, peerId, media) {
     const dpr = window.devicePixelRatio || 1;
     const height = Math.round(rect.height * dpr);
     if (height <= 0) return;
-    if (last > 0 && Math.abs(height - last) < Math.max(24, last * 0.08)) return;
-    last = height;
+    const remoteTiles = [...tiles.values()].filter((t) => t.peerId !== state.selfId).length;
+    const fullscreen = document.fullscreenElement === tile.root
+      || tile.root.classList.contains('tile-pseudo-fs');
+    const sig = `${height}|${remoteTiles}|${fullscreen ? 1 : 0}`;
+    if (last === sig) return;
+    if (typeof last === 'string' && last.split('|')[1] === String(remoteTiles)
+        && last.split('|')[2] === (fullscreen ? '1' : '0')) {
+      const prevH = Number(last.split('|')[0]);
+      if (prevH > 0 && Math.abs(height - prevH) < Math.max(24, prevH * 0.08)) return;
+    }
+    last = sig;
     if (!state.joined || !state.selfId) return;
-    send({ type: 'view-quality', to: peerId, media, height });
+    send({ type: 'view-quality', to: peerId, media, height, tiles: remoteTiles, fullscreen });
   };
 
   const schedule = () => {
@@ -2410,6 +2504,7 @@ function observeRemoteTile(tile, peerId, media) {
     }
     window.removeEventListener('resize', schedule);
   };
+  tile.reportViewQuality = () => { last = ''; schedule(); };
   schedule();
 }
 
@@ -2419,10 +2514,13 @@ function onViewQuality(msg) {
   if (!media) return;
   const height = Number(msg.height);
   if (!Number.isFinite(height) || height <= 0) return;
+  const tilesCount = Math.max(1, Math.min(24, Number(msg.tiles) || 1));
+  const fullscreen = msg.fullscreen === true;
   const key = `${msg.from}|${media}`;
   const prev = viewCaps.get(key);
-  if (prev && prev.height === height) return;
-  viewCaps.set(key, { height });
+  if (prev && prev.height === height && prev.tiles === tilesCount
+      && prev.fullscreen === fullscreen) return;
+  viewCaps.set(key, { height, tiles: tilesCount, fullscreen });
   if (!quality.smartQuality) return;
   for (const conn of outConns.values()) {
     if (conn.peerId === msg.from && conn.media === media) applyQualityToConn(conn);
@@ -2452,6 +2550,7 @@ function syncQualityUi() {
     btn.setAttribute('aria-checked', btn.dataset.value === quality.profile ? 'true' : 'false');
   }
   $('q-profile-warning').hidden = !(quality.profile === 'text' && quality.fps > 30);
+  $('q-profile-warning').textContent = 'Perfil Texto entrega no máximo 30 fps (nitidez primeiro). Pra 60 fps, use Equilibrado ou Vídeo / jogo.';
 
   const relayBox = $('q-force-relay');
   const relayRow = $('q-relay-row');
@@ -2464,10 +2563,13 @@ function syncQualityUi() {
     : 'Indisponível: nenhum servidor TURN configurado. Defina TURN_URLS no servidor para usar.';
 
   const spec = resolutionSpec(quality.resolution);
-  const kbps = bitrateSpec(quality.bitrate).kbps;
-  const bitLabel = kbps >= 1000 ? `~${kbps / 1000} Mbps` : `~${kbps} kbps`;
-  $('quality-summary').textContent = `${spec.label} · ${quality.fps} fps · ${bitLabel}`;
-  $('btn-quality').title = `Qualidade da transmissão — ${spec.label} · ${quality.fps} fps · ${bitLabel}`;
+  const kbps = effectiveBitrateKbps();
+  const bitLabel = kbps >= 1000
+    ? `~${(kbps / 1000).toFixed(1).replace('.', ',').replace(',0', '')} Mbps`
+    : `~${kbps} kbps`;
+  const autoLabel = quality.bitrate === 'auto' ? ' (automático)' : '';
+  $('quality-summary').textContent = `${spec.label} · ${effectiveFps()} fps · ${bitLabel}${autoLabel} — do que você transmite`;
+  $('btn-quality').title = `Qualidade do que você transmite — ${spec.label} · ${effectiveFps()} fps · ${bitLabel}${autoLabel}`;
 }
 
 function initQualityUi() {
@@ -2588,6 +2690,8 @@ async function toggleScreen() {
     const stream = await captureScreenStream();
     local.screen.stream = stream;
     local.screen.active = true;
+    applyContentHint('screen');
+    await Promise.race([applyTrackQuality('screen'), new Promise((r) => setTimeout(r, 800))]);
 
     const [videoTrack] = stream.getVideoTracks();
     if (videoTrack) {
@@ -2632,6 +2736,8 @@ async function toggleCamera(facingMode) {
     const stream = await captureCameraStream(facingMode);
     local.camera.stream = stream;
     local.camera.active = true;
+    applyContentHint('camera');
+    await Promise.race([applyTrackQuality('camera'), new Promise((r) => setTimeout(r, 800))]);
     for (const track of stream.getVideoTracks()) {
       track.addEventListener('ended', () => {
         if (local.camera.active) stopLocal('camera');
@@ -3084,6 +3190,9 @@ document.addEventListener('fullscreenchange', () => {
     try { screen.orientation.unlock(); } catch { /* ignore */ }
   }
   pokeChrome();
+  for (const tile of tiles.values()) {
+    if (tile.peerId !== state.selfId && tile.reportViewQuality) tile.reportViewQuality();
+  }
 });
 document.addEventListener('keydown', (ev) => {
   if (ev.key !== 'Escape') return;
@@ -3121,7 +3230,10 @@ if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !==
     + 'Deste aparelho você pode assistir, conversar e ligar a <strong>Câmera</strong>.';
 }
 
-/* --- diag ao vivo na pílula: resolução + bitrate recebidos --- */
+/* --- diag ao vivo na pílula (tela8) ---
+   Convidado: resolução recebida · Mbps · codec · fps.
+   Host (tile próprio): preset · perfil · teto efetivo · enviando ·
+   qualityLimitationReason quando a rede/CPU limita. */
 function tileStatsMbps(tile, bytes) {
   const now = Date.now();
   const prev = tile._statsPrev;
@@ -3130,27 +3242,74 @@ function tileStatsMbps(tile, bytes) {
   const mbps = ((bytes - prev.bytes) * 8) / ((now - prev.ts) / 1000) / 1e6;
   return mbps >= 0.05 ? mbps.toFixed(1).replace('.', ',') : '';
 }
+const PROFILE_LABEL = { text: 'Texto', balanced: 'Equilibrado', motion: 'Vídeo/jogo' };
+const QLR_LABEL = { bandwidth: 'limite: banda', cpu: 'limite: CPU' };
 setInterval(async () => {
   if (document.hidden) return;
   for (const tile of tiles.values()) {
-    if (!tile.statsEl || tile.peerId === state.selfId) continue;
+    if (!tile.statsEl) continue;
+    if (tile.peerId === state.selfId) {
+      // host: o que EU estou entregando
+      if (!local[tile.media]?.active) { tile.statsEl.textContent = ''; continue; }
+      const spec = resolutionSpec(quality.resolution);
+      const kbps = effectiveBitrateKbps();
+      const teto = kbps >= 1000
+        ? `${(kbps / 1000).toFixed(1).replace('.', ',').replace(',0', '')} Mbps`
+        : `${kbps} kbps`;
+      let enviando = '';
+      let qlr = '';
+      let bytes = 0;
+      let achou = false;
+      for (const c of outConns.values()) {
+        if (c.media !== tile.media) continue;
+        try {
+          const stats = await c.pc.getStats();
+          stats.forEach((r) => {
+            if (r.type === 'outbound-rtp' && r.kind === 'video') {
+              bytes += r.bytesSent || 0;
+              achou = true;
+              if (r.qualityLimitationReason && r.qualityLimitationReason !== 'none') {
+                qlr = QLR_LABEL[r.qualityLimitationReason] || `limite: ${r.qualityLimitationReason}`;
+              }
+            }
+          });
+        } catch (err) {
+          console.warn('[cosmic live] pill host getStats', err);
+        }
+      }
+      if (achou) {
+        const mbps = tileStatsMbps(tile, bytes);
+        if (mbps) enviando = ` · enviando ${mbps} Mbps`;
+      }
+      tile.statsEl.textContent = `${spec.label} · ${PROFILE_LABEL[quality.profile] || quality.profile}`
+        + ` · teto ${teto}${enviando}${qlr ? ` · ${qlr}` : ''}`;
+      continue;
+    }
     if (!tile.hasFrame || tile.video.videoWidth === 0) { tile.statsEl.textContent = ''; continue; }
     let conn = null;
     for (const c of inConns.values()) {
       if (c.peerId === tile.peerId && c.media === tile.media) conn = c;
     }
     let mbps = '';
+    let codec = '';
+    let fps = '';
     if (conn) {
       try {
         const stats = await conn.pc.getStats();
         stats.forEach((r) => {
           if (r.type === 'inbound-rtp' && r.kind === 'video') {
             mbps = tileStatsMbps(tile, r.bytesReceived || 0);
+            if (r.framesPerSecond) fps = `${Math.round(r.framesPerSecond)}fps`;
+            const c = r.codecId ? stats.get(r.codecId) : null;
+            if (c?.mimeType) codec = c.mimeType.split('/')[1];
           }
         });
-      } catch { /* ignore */ }
+      } catch (err) {
+        console.warn('[cosmic live] pill getStats', err);
+      }
     }
-    tile.statsEl.textContent = `${tile.video.videoWidth}×${tile.video.videoHeight}${mbps ? ` · ${mbps} Mbps` : ''}`;
+    tile.statsEl.textContent = `${tile.video.videoWidth}×${tile.video.videoHeight}`
+      + `${mbps ? ` · ${mbps} Mbps` : ''}${codec ? ` · ${codec}` : ''}${fps ? ` · ${fps}` : ''}`;
   }
 }, 2000);
 
