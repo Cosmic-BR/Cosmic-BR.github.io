@@ -66,10 +66,21 @@
 
   var toast = document.getElementById('toast'), toastTimer = null;
   function avisa(msg) {
-    toast.textContent = msg; toast.hidden = false;
+    document.getElementById('toasttexto').textContent = msg; toast.hidden = false;
     if (animOn() && temGsap) gsap.fromTo(toast, { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .3, ease: 'power2.out' });
+    else if (animOn()) toast.animate(
+      [{ opacity: 0, transform: 'translate(-50%,14px)' }, { opacity: 1, transform: 'translate(-50%,0)' }],
+      { duration: 300, easing: 'cubic-bezier(.23,1,.32,1)' });
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () { toast.hidden = true; }, 3200);
+    toastTimer = setTimeout(function () {
+      if (animOn() && temGsap) gsap.to(toast, { y: 10, autoAlpha: 0, duration: .28, ease: 'power2.in',
+        onComplete: function () { toast.hidden = true; gsap.set(toast, { clearProps: 'all' }); } });
+      else if (animOn()) {
+        var sai = toast.animate([{ opacity: 1 }, { opacity: 0, transform: 'translate(-50%,10px)' }],
+          { duration: 260, easing: 'ease-in', fill: 'forwards' });
+        sai.onfinish = function () { toast.hidden = true; sai.cancel(); };
+      } else toast.hidden = true;
+    }, 3200);
   }
   document.querySelectorAll('[data-soon]').forEach(function (el) {
     el.addEventListener('click', function () { avisa(el.dataset.soon + ' — em breve.'); });
@@ -86,6 +97,8 @@
     });
     var nc = document.getElementById('navcount');
     nc.hidden = guardados.size === 0; nc.textContent = String(guardados.size);
+    var pc = document.getElementById('perfilcount');
+    pc.hidden = guardados.size === 0; pc.textContent = String(guardados.size);
     var cg = document.getElementById('cfgguardados');
     cg.textContent = guardados.size === 0 ? 'Nenhum app guardado'
       : guardados.size + (guardados.size === 1 ? ' app guardado' : ' apps guardados');
@@ -98,11 +111,17 @@
   var cardsBox = document.getElementById('cards'), painel = document.getElementById('amigospanel');
   var nada = document.getElementById('nada'), busca = document.getElementById('busca');
   function normaliza(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  var filtroApps = 'todos';
   function aplicaCards() {
     var termo = normaliza(busca.value.trim()), visiveis = 0;
     cards.forEach(function (card) {
       var ok = true;
       if (view === 'guardados' && !guardados.has(card.dataset.app)) ok = false;
+      if (ok && view === 'apps' && filtroApps !== 'todos') {
+        var breve = !!card.dataset.soon;
+        if (filtroApps === 'breve' && !breve) ok = false;
+        if (filtroApps === 'disponivel' && breve) ok = false;
+      }
       if (ok && termo) {
         var palavras = normaliza(card.dataset.name).split(/\s+/);
         ok = termo.split(/\s+/).every(function (parte) {
@@ -112,9 +131,24 @@
       card.hidden = !ok; if (ok) visiveis++;
     });
     nada.hidden = visiveis !== 0 || view === 'amigos';
-    if (view === 'guardados' && guardados.size === 0 && !termo)
-      nada.textContent = 'Nada guardado ainda. Toca no marcador de um app pra guardar.';
-    else nada.textContent = 'Nenhum app com esse nome. Limpa a busca pra ver todos.';
+    cardsBox.hidden = view === 'amigos' || visiveis === 0;
+    if (!nada.hidden) {
+      var vazioGuardados = view === 'guardados' && guardados.size === 0 && !termo;
+      document.getElementById('nadaico-guardados').hidden = !vazioGuardados;
+      document.getElementById('nadaico-busca').hidden = vazioGuardados;
+      document.getElementById('nadatitulo').textContent = vazioGuardados
+        ? 'Nada guardado ainda' : 'Nenhum app com esse nome';
+      document.getElementById('nadatexto').textContent = vazioGuardados
+        ? 'Toca no marcador de um app pra ele ficar aqui, sempre à mão.'
+        : 'Nada bateu com “' + busca.value.trim() + '”. Limpa a busca pra ver todos.';
+      document.getElementById('nadaacao').textContent = vazioGuardados
+        ? 'Explorar apps' : 'Limpar busca';
+      if (animOn() && temGsap) gsap.fromTo(nada, { y: 16, autoAlpha: 0 },
+        { y: 0, autoAlpha: 1, duration: .45, ease: 'power3.out', clearProps: 'transform,opacity,visibility' });
+      else if (animOn()) nada.animate(
+        [{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }],
+        { duration: 420, easing: 'cubic-bezier(.23,1,.32,1)' });
+    }
   }
   function montaView(nome) {
     view = nome;
@@ -122,6 +156,8 @@
     hero.hidden = !inicio; dots.hidden = !inicio;
     painel.hidden = nome !== 'amigos';
     rowhead.hidden = nome === 'amigos';
+    document.getElementById('apptabs').hidden = nome !== 'apps';
+    if (nome === 'apps') posicionaTabPill(false);
     cardsBox.hidden = nome === 'amigos';
     cardsBox.classList.toggle('solo', nome !== 'inicio');
     rowtitle.textContent = nome === 'apps' ? 'Todos os apps'
@@ -200,6 +236,13 @@
       try { localStorage.setItem('cosmic-guardados', JSON.stringify(Array.from(guardados))); } catch (e) {}
       pintaGuardados(); aplicaCards();
       if (animOn() && temGsap) gsap.fromTo(btn, { scale: .7 }, { scale: 1, duration: .4, ease: 'back.out(2.5)' });
+      else if (animOn()) btn.animate(
+        [{ transform: 'scale(.7)' }, { transform: 'scale(1.18)', offset: .6 }, { transform: 'scale(1)' }],
+        { duration: 380, easing: 'cubic-bezier(.23,1,.32,1)' });
+      var nc2 = document.getElementById('navcount');
+      if (animOn() && !nc2.hidden) nc2.animate(
+        [{ transform: 'scale(.6)' }, { transform: 'scale(1.25)', offset: .6 }, { transform: 'scale(1)' }],
+        { duration: 360, easing: 'cubic-bezier(.23,1,.32,1)' });
       avisa(guardados.has(card.dataset.app) ? 'Guardado. Acha em Guardados.' : 'Tirado dos guardados.');
     }
     btn.addEventListener('click', alterna);
@@ -281,7 +324,7 @@
     } });
     else backdrop.hidden = true;
   }
-  ['btnconfig', 'btnconfig2', 'btnconfig3'].forEach(function (id) {
+  ['btnconfig', 'btnconfig3'].forEach(function (id) {
     var b = document.getElementById(id);
     if (b) b.addEventListener('click', function () { abreModal('config'); });
   });
@@ -291,19 +334,29 @@
   addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !backdrop.hidden) fechaModal(); });
 
   var cfgAnim = document.getElementById('cfganim'), cfgStars = document.getElementById('cfgstars');
-  cfgAnim.checked = cfg.anim; cfgStars.value = cfg.stars;
-  cfgAnim.addEventListener('change', function () {
-    cfg.anim = cfgAnim.checked; salvaCfg(); aplicaClasses();
+  var rapAnim = document.getElementById('rapidoanim'), rapStars = document.getElementById('rapidostars');
+  function sincronizaCfg() {
+    cfgAnim.checked = cfg.anim; rapAnim.checked = cfg.anim;
+    cfgStars.value = cfg.stars; rapStars.value = cfg.stars;
+  }
+  sincronizaCfg();
+  function mudaAnim(ligado) {
+    cfg.anim = ligado; salvaCfg(); aplicaClasses(); sincronizaCfg();
     starsOn = cfg.anim;
     if (!cfg.anim && typeof window.gsap !== 'undefined') {
       gsap.globalTimeline.getChildren().forEach(function (t) { if (t !== gsap.globalTimeline) t.kill(); });
-      gsap.set('#view,.hero,.card,.modal,#toast', { clearProps: 'all' });
+      gsap.set('#view,.hero,.card,.modal,#toast,.popover,.nada', { clearProps: 'all' });
       draw(1200);
     }
     avisa(cfg.anim ? 'Animações ligadas.' : 'Animações desligadas.');
-  });
-  cfgStars.addEventListener('input', function () {
-    cfg.stars = +cfgStars.value; salvaCfg(); draw(1200);
+  }
+  cfgAnim.addEventListener('change', function () { mudaAnim(cfgAnim.checked); });
+  rapAnim.addEventListener('change', function () { mudaAnim(rapAnim.checked); });
+  function mudaStars(v) { cfg.stars = +v; salvaCfg(); sincronizaCfg(); draw(1200); }
+  cfgStars.addEventListener('input', function () { mudaStars(cfgStars.value); });
+  rapStars.addEventListener('input', function () { mudaStars(rapStars.value); });
+  [cfgStars, rapStars].forEach(function (r) {
+    r.addEventListener('change', function () { avisa('Estrelas salvas: ' + cfg.stars + '%.'); });
   });
   document.getElementById('cfglimpar').addEventListener('click', function () {
     guardados.clear();
@@ -347,5 +400,120 @@
       }
     }
   }
+  // ---------- v8: sidebar recolhivel, popovers, tabs, empty state ----------
+  var btnRecolher = document.getElementById('btnrecolher');
+  function pintaRecolher() {
+    var col = document.documentElement.classList.contains('colapsada');
+    btnRecolher.setAttribute('aria-expanded', String(!col));
+    btnRecolher.setAttribute('aria-label', col ? 'Expandir menu' : 'Recolher menu');
+    btnRecolher.title = col ? 'Expandir menu' : 'Recolher menu';
+  }
+  pintaRecolher();
+  btnRecolher.addEventListener('click', function () {
+    var col = document.documentElement.classList.toggle('colapsada');
+    try { localStorage.setItem('cosmic-sidebar', col ? 'recolhida' : 'aberta'); } catch (e) {}
+    pintaRecolher();
+    // pill acompanha a largura nova; posicao final conferida no fim da transicao
+    var t0 = performance.now();
+    (function acompanha(t) {
+      posicionaPill(false);
+      if (t - t0 < 420) requestAnimationFrame(acompanha);
+    })(t0);
+    avisa(col ? 'Menu recolhido.' : 'Menu expandido.');
+  });
+
+  // popover generico: simples, clica fora e sai (modal so pro complexo)
+  var pops = [
+    { btn: document.getElementById('btnperfil'), pop: document.getElementById('popperfil') },
+    { btn: document.getElementById('btnrapido'), pop: document.getElementById('poprapido') }
+  ];
+  function fechaPops(exceto) {
+    pops.forEach(function (p) {
+      if (p.pop !== exceto && !p.pop.hidden) {
+        p.pop.hidden = true; p.btn.setAttribute('aria-expanded', 'false');
+      }
+    });
+  }
+  pops.forEach(function (p) {
+    p.btn.addEventListener('click', function (ev) {
+      ev.stopPropagation();
+      var abrir = p.pop.hidden;
+      fechaPops(null);
+      if (!abrir) return;
+      var r = p.btn.getBoundingClientRect();
+      p.pop.hidden = false;
+      p.pop.style.top = (r.bottom + 10) + 'px';
+      p.pop.style.left = Math.max(12, Math.min(r.right - p.pop.offsetWidth, innerWidth - p.pop.offsetWidth - 12)) + 'px';
+      p.btn.setAttribute('aria-expanded', 'true');
+      if (animOn() && temGsap) gsap.fromTo(p.pop, { y: -8, scale: .96, autoAlpha: 0 },
+        { y: 0, scale: 1, autoAlpha: 1, duration: .3, ease: 'power3.out',
+          clearProps: 'transform,opacity,visibility' });
+      else if (animOn()) p.pop.animate(
+        [{ opacity: 0, transform: 'translateY(-8px) scale(.96)' }, { opacity: 1, transform: 'none' }],
+        { duration: 280, easing: 'cubic-bezier(.23,1,.32,1)' });
+    });
+    p.pop.addEventListener('click', function (ev) { ev.stopPropagation(); });
+  });
+  document.addEventListener('click', function () { fechaPops(null); });
+  addEventListener('keydown', function (ev) { if (ev.key === 'Escape') fechaPops(null); });
+  addEventListener('resize', function () { fechaPops(null); });
+
+  document.getElementById('perfilguardados').addEventListener('click', function () {
+    fechaPops(null); busca.value = ''; vaiPara('guardados');
+  });
+  document.getElementById('perfilconfig').addEventListener('click', function () {
+    fechaPops(null); abreModal('config');
+  });
+  document.getElementById('rapidotodas').addEventListener('click', function () {
+    fechaPops(null); abreModal('config');
+  });
+
+  // tabs de Apps com pill deslizante
+  var tabPill = document.querySelector('.tabpill');
+  function posicionaTabPill(anima) {
+    var ativo = document.querySelector('#apptabs button.on');
+    if (!ativo || !tabPill) return;
+    var alvo = { x: ativo.offsetLeft - 3, width: ativo.offsetWidth };
+    if (anima && animOn() && temGsap) gsap.to(tabPill, Object.assign(alvo, { duration: .35, ease: 'power3.inOut' }));
+    else if (anima && animOn()) {
+      tabPill.style.transition = 'transform .35s cubic-bezier(.65,0,.35,1),width .35s cubic-bezier(.65,0,.35,1)';
+      tabPill.style.transform = 'translateX(' + alvo.x + 'px)'; tabPill.style.width = alvo.width + 'px';
+    } else {
+      tabPill.style.transition = 'none';
+      if (temGsap) gsap.set(tabPill, alvo);
+      else { tabPill.style.transform = 'translateX(' + alvo.x + 'px)'; tabPill.style.width = alvo.width + 'px'; }
+    }
+  }
+  document.querySelectorAll('#apptabs button').forEach(function (b) {
+    b.addEventListener('click', function () {
+      if (b.dataset.filtro === filtroApps) return;
+      filtroApps = b.dataset.filtro;
+      document.querySelectorAll('#apptabs button').forEach(function (x) {
+        x.classList.toggle('on', x === b);
+        x.setAttribute('aria-selected', String(x === b));
+      });
+      posicionaTabPill(true);
+      aplicaCards();
+      var vis = cards.filter(function (c) { return !c.hidden; });
+      if (animOn() && temGsap && vis.length) gsap.from(vis,
+        { y: 18, autoAlpha: 0, duration: .45, stagger: .06, ease: 'power3.out',
+          clearProps: 'transform,opacity,visibility' });
+      else if (animOn()) vis.forEach(function (c, i) {
+        c.animate([{ opacity: 0, transform: 'translateY(18px)' }, { opacity: 1, transform: 'none' }],
+          { duration: 420, delay: i * 60, easing: 'cubic-bezier(.23,1,.32,1)', fill: 'backwards' });
+      });
+    });
+  });
+
+  // acao do empty state: explorar ou limpar busca (optimistic, na hora)
+  document.getElementById('nadaacao').addEventListener('click', function () {
+    if (view === 'guardados' && guardados.size === 0 && !busca.value.trim()) {
+      vaiPara('apps');
+    } else {
+      busca.value = ''; aplicaCards(); busca.focus();
+      avisa('Busca limpa. Todos os apps de volta.');
+    }
+  });
+
   posicionaPill(false);
 })();

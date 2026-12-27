@@ -209,3 +209,100 @@ body.no-gsap:not(.no-anim) .card:hover,body.no-gsap:not(.no-anim) .thumbs button
  transform:translateY(-6px);box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 0 1.5px rgba(142,78,198,.75)}
 body.no-gsap:not(.no-anim) .card:hover img{transform:scale(1.05)}
 body.no-gsap .navpill{transition:transform .45s cubic-bezier(.65,0,.35,1),height .45s,opacity .3s}
+
+/* ---------- v8: lista do video (sidebar recolhivel, perfil, popover, toast, tabs, empty) ---------- */
+body{transition:grid-template-columns .38s cubic-bezier(.65,0,.35,1)}
+body.no-anim{transition:none}
+aside{z-index:6}
+.logorow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.recolher{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--mut);
+border:1px solid transparent;flex:none;transition:color .18s,background .18s,border-color .18s}
+.recolher:hover{color:var(--txt);background:rgba(255,255,255,.05);border-color:var(--line)}
+.recolher svg{width:17px;height:17px;transition:transform .38s cubic-bezier(.65,0,.35,1)}
+.logo span,.navlabel{white-space:nowrap;transition:opacity .22s,transform .3s}
+aside nav a,aside .sys button{transition:color .18s,background .18s,padding .3s}
+html.colapsada body{grid-template-columns:76px 1fr}
+html.colapsada aside{padding:30px 14px 24px}
+html.colapsada .logorow{flex-direction:column;gap:14px}
+html.colapsada .logo{padding:0}
+html.colapsada .logo span,html.colapsada .navlabel{opacity:0;transform:translateX(-6px);
+width:0;overflow:hidden;pointer-events:none}
+html.colapsada .recolher svg{transform:rotate(180deg)}
+html.colapsada aside nav a,html.colapsada .sys button{justify-content:center;padding:12px 0;gap:0}
+html.colapsada .navcount{position:absolute;top:4px;right:4px;margin:0;min-width:17px;height:17px;
+font-size:10px;padding:0 4px}
+html.colapsada .friendbox{justify-content:center;padding:14px 0}
+html.colapsada .friendbox span{display:none}
+/* tooltip so no modo recolhido */
+html.colapsada [data-tip]{position:relative}
+html.colapsada [data-tip]::after{content:attr(data-tip);position:absolute;left:calc(100% + 14px);top:50%;
+transform:translate(-4px,-50%);background:#1e1930;border:1px solid rgba(142,78,198,.5);color:var(--txt);
+font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:8px;white-space:nowrap;z-index:20;
+opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;box-shadow:0 10px 26px rgba(0,0,0,.5)}
+html.colapsada [data-tip]:hover::after,html.colapsada [data-tip]:focus-visible::after{
+opacity:1;transform:translate(0,-50%)}
+/* perfil clicavel */
+.user{padding:5px 8px 5px 5px;border-radius:99px;border:1px solid transparent;
+transition:background .18s,border-color .18s}
+.user:hover{background:rgba(255,255,255,.04);border-color:var(--line)}
+.user .chev{width:15px;height:15px;color:var(--mut);transition:transform .25s}
+.user[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.user[aria-expanded="true"]{background:rgba(142,78,198,.12);border-color:rgba(142,78,198,.45)}
+/* popovers (simples, nao bloqueante) */
+.popover{position:fixed;z-index:35;width:264px;background:#171423;border:1px solid rgba(142,78,198,.45);
+border-radius:16px;padding:10px;box-shadow:0 24px 60px rgba(0,0,0,.62);transform-origin:top right}
+.popover[hidden]{display:none}
+.popover h4{font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--mut);
+text-transform:uppercase;padding:6px 10px 2px}
+.pophead{display:flex;align-items:center;gap:11px;padding:8px 10px 12px;border-bottom:1px solid var(--line);
+margin-bottom:8px}
+.pophead b{display:block;font-size:15px}
+.pophead small{color:var(--mut);font-size:12px}
+.popover [role="menuitem"]{display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+padding:11px 10px;border-radius:10px;font-size:14px;font-weight:600;color:#e7def7;text-decoration:none;
+transition:background .15s}
+.popover [role="menuitem"]:hover{background:rgba(142,78,198,.14)}
+.popover [role="menuitem"] svg{width:17px;height:17px;color:var(--pur2);flex:none}
+.popover .navcount{margin-left:auto}
+.popover .cfgrow{padding:13px 10px}
+.popover .cfgrow:last-of-type{border-bottom:0}
+.popfull{width:100%;text-align:left;padding:11px 10px;border-radius:10px;font-size:13.5px;font-weight:700;
+color:var(--pur2);border-top:1px solid var(--line);margin-top:4px;transition:background .15s}
+.popfull:hover{background:rgba(142,78,198,.14)}
+/* tabs de Apps (segmented com pill deslizante) */
+.tabs{position:relative;display:inline-flex;gap:2px;background:var(--panel2);border:1px solid var(--line);
+border-radius:11px;padding:3px;margin:2px 0 14px;align-self:flex-start}
+.tabs[hidden]{display:none}
+.tabpill{position:absolute;top:3px;left:3px;height:calc(100% - 6px);border-radius:8px;
+background:var(--pur);z-index:0;pointer-events:none}
+.tabs button{position:relative;z-index:1;padding:7px 16px;border-radius:8px;font-size:13px;font-weight:700;
+color:var(--mut);transition:color .2s;white-space:nowrap}
+.tabs button:hover{color:var(--txt)}
+.tabs button.on{color:#fff}
+/* empty states desenhados */
+.nada{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;
+border:1px dashed rgba(142,78,198,.4);border-radius:18px;padding:44px 24px;margin-top:4px;
+background:rgba(255,255,255,.015)}
+.nada[hidden]{display:none}
+.nadaarte{width:74px;height:74px;border-radius:50%;background:rgba(142,78,198,.13);
+border:1px solid rgba(142,78,198,.4);display:grid;place-items:center;margin-bottom:8px}
+.nadaico{width:32px;height:32px;color:var(--pur2);stroke-width:1.6}
+.nadaico[hidden]{display:none}
+.nada h4{font-size:17px;font-weight:800}
+.nada p{color:var(--mut);font-size:13.5px;max-width:340px;line-height:1.55}
+.nada .ctabtn{margin-top:14px;padding:11px 18px;font-size:13.5px}
+/* toast discreto com check */
+.toast{display:flex;align-items:center;gap:10px}
+.toast[hidden]{display:none}
+.toast svg{width:16px;height:16px;color:var(--pur2);flex:none;stroke-width:2.6}
+@media(max-width:640px){
+ .popover{width:min(264px,calc(100vw - 24px))}
+ .tabs{max-width:100%;overflow-x:auto}
+ .nada{padding:34px 18px}
+}
+/* tribunal v8: correcoes */
+.popover{width:280px}
+.popover .cfgrow b{white-space:nowrap;font-size:13.5px}
+.popover .cfgrow input[type=range]{width:108px}
+.nada h4{color:var(--txt)}
+@media(max-width:640px){.user .chev{display:none}.user{padding:0}}

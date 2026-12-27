@@ -6,33 +6,37 @@
 <title>Cosmic Code</title>
 <meta name="description" content="Cosmic Code — os apps do Goenji: Cosmic Live, tela ao vivo com amigos direto do navegador, e Cosmic Mic em breve.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238e4ec6' d='M20.6 15.2A9.2 9.2 0 1 1 8.8 3.4a7.4 7.4 0 1 0 11.8 11.8Z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=20261227i-home7">
+<link rel="stylesheet" href="style.css?v=20261227j-home8">
+<script>try{if(localStorage.getItem('cosmic-sidebar')==='recolhida')document.documentElement.classList.add('colapsada')}catch(e){}</script>
 </head>
 <body>
 <canvas id="stars" aria-hidden="true"></canvas>
 <aside>
- <div class="logo anim"><svg viewBox="0 0 24 24" fill="#8e4ec6" aria-hidden="true"><path d="M20.6 15.2A9.2 9.2 0 1 1 8.8 3.4a7.4 7.4 0 1 0 11.8 11.8Z"/></svg>COSMIC</div>
+ <div class="logorow anim">
+  <div class="logo"><svg viewBox="0 0 24 24" fill="#8e4ec6" aria-hidden="true"><path d="M20.6 15.2A9.2 9.2 0 1 1 8.8 3.4a7.4 7.4 0 1 0 11.8 11.8Z"/></svg><span>COSMIC</span></div>
+  <button class="recolher" type="button" id="btnrecolher" aria-label="Recolher menu" aria-expanded="true" title="Recolher menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg></button>
+ </div>
  <nav aria-label="Principal" id="sidenav">
   <span class="navpill" aria-hidden="true"></span>
-  <a class="on anim" href="#" data-nav="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3Z"/></svg><span>Início</span></a>
-  <a class="anim" href="#" data-nav="apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span>Apps</span></a>
-  <a class="anim" href="#" data-nav="amigos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 4.6a3.5 3.5 0 0 1 0 6.8M18.4 15.3c1.7.7 2.8 2.2 3.3 4.7"/></svg><span>Amigos</span></a>
-  <a class="anim" href="#" data-nav="guardados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg><span>Guardados</span><b class="navcount" id="navcount" hidden>0</b></a>
+  <a class="on anim" href="#" data-nav="inicio" data-tip="Início" aria-label="Início"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3Z"/></svg><span class="navlabel">Início</span></a>
+  <a class="anim" href="#" data-nav="apps" data-tip="Apps" aria-label="Apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="navlabel">Apps</span></a>
+  <a class="anim" href="#" data-nav="amigos" data-tip="Amigos" aria-label="Amigos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 4.6a3.5 3.5 0 0 1 0 6.8M18.4 15.3c1.7.7 2.8 2.2 3.3 4.7"/></svg><span class="navlabel">Amigos</span></a>
+  <a class="anim" href="#" data-nav="guardados" data-tip="Guardados" aria-label="Guardados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg><span class="navlabel">Guardados</span><b class="navcount" id="navcount" hidden>0</b></a>
  </nav>
  <div class="sp"></div>
  <div class="sys">
-  <button class="anim" type="button" id="btnconfig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span>Configurações</span></button>
-  <button class="anim" type="button" id="btnajuda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.4V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg><span>Ajuda</span></button>
+  <button class="anim" type="button" id="btnconfig" data-tip="Configurações" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="navlabel">Configurações</span></button>
+  <button class="anim" type="button" id="btnajuda" data-tip="Ajuda" aria-label="Ajuda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.4V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg><span class="navlabel">Ajuda</span></button>
  </div>
- <button class="friendbox anim" type="button" data-nav="amigos"><span>Amigos<br>e grupos</span><b aria-hidden="true">+</b></button>
+ <button class="friendbox anim" type="button" data-nav="amigos" data-tip="Amigos e grupos" aria-label="Amigos e grupos"><span>Amigos<br>e grupos</span><b aria-hidden="true">+</b></button>
 </aside>
 <main>
  <div class="mlogo"><svg viewBox="0 0 24 24" fill="#8e4ec6" aria-hidden="true"><path d="M20.6 15.2A9.2 9.2 0 1 1 8.8 3.4a7.4 7.4 0 1 0 11.8 11.8Z"/></svg>COSMIC</div>
  <div class="top anim">
   <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="busca" type="search" placeholder="Buscar apps" autocomplete="off" aria-label="Buscar apps"></label>
   <div class="grow"></div>
-  <button class="icobtn" type="button" id="btnconfig2" aria-label="Configurações" title="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg></button>
-  <div class="user"><div class="avatar" aria-hidden="true">G</div><b>GOENJI</b></div>
+  <button class="icobtn" type="button" id="btnrapido" aria-label="Ajustes rápidos" title="Ajustes rápidos" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M6 12H3"/></svg></button>
+  <button class="user" type="button" id="btnperfil" aria-haspopup="menu" aria-expanded="false" aria-label="Perfil do GOENJI"><span class="avatar" aria-hidden="true">G</span><b>GOENJI</b><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
  </div>
 
  <div id="view">
@@ -64,6 +68,12 @@
   </section>
 
   <div class="rowhead anim"><h3 id="rowtitle">Meus apps</h3><button type="button" id="vertudo">Ver tudo</button></div>
+  <div class="tabs" id="apptabs" role="tablist" aria-label="Filtrar apps" hidden>
+   <span class="tabpill" aria-hidden="true"></span>
+   <button type="button" role="tab" class="on" aria-selected="true" data-filtro="todos">Todos</button>
+   <button type="button" role="tab" aria-selected="false" data-filtro="disponivel">Disponíveis</button>
+   <button type="button" role="tab" aria-selected="false" data-filtro="breve">Em breve</button>
+  </div>
   <div class="cards" id="cards">
    <a class="card wide anim" href="cosmic-live/" data-name="cosmic live tela ao vivo" data-app="live">
     <img data-art="hero" style="object-position:88% 55%" alt="">
@@ -82,7 +92,15 @@
     <div class="veil"></div><span class="badge soon">EM BREVE</span>
     <span class="save" role="button" tabindex="0" aria-label="Guardar app" title="Guardar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg></span><div class="cap"><span>DEPOIS DO MIC</span><b>VEM <em>AÍ</em></b></div></button>
   </div>
-  <p class="nada" id="nada" hidden>Nenhum app com esse nome. Limpa a busca pra ver todos.</p>
+  <div class="nada" id="nada" hidden>
+   <div class="nadaarte" aria-hidden="true">
+    <svg class="nadaico" id="nadaico-guardados" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/></svg>
+    <svg class="nadaico" id="nadaico-busca" viewBox="0 0 24 24" fill="none" stroke="currentColor" hidden><path d="m13.5 8.5-5 5M8.5 8.5l5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+   </div>
+   <h4 id="nadatitulo">Nada guardado ainda</h4>
+   <p id="nadatexto">Toca no marcador de um app pra ele ficar aqui.</p>
+   <button class="ctabtn" type="button" id="nadaacao">Explorar apps</button>
+  </div>
  </div>
 </main>
 <nav class="bottomnav" aria-label="Principal">
@@ -93,6 +111,21 @@
  <button type="button" id="btnconfig3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Config</button>
 </nav>
 
+<div class="popover" id="popperfil" role="menu" aria-label="Perfil" hidden>
+ <div class="pophead"><span class="avatar" aria-hidden="true">G</span>
+  <span><b>GOENJI</b><small>Cosmic Code</small></span></div>
+ <button type="button" role="menuitem" id="perfilguardados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg>Guardados<b class="navcount" id="perfilcount" hidden>0</b></button>
+ <a role="menuitem" href="cosmic-live/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Abrir o Cosmic Live</a>
+ <button type="button" role="menuitem" id="perfilconfig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Configurações</button>
+</div>
+<div class="popover" id="poprapido" aria-label="Ajustes rápidos" hidden>
+ <h4>Ajustes rápidos</h4>
+ <label class="cfgrow"><span><b>Animações</b></span>
+  <input type="checkbox" id="rapidoanim" checked><i class="switch" aria-hidden="true"></i></label>
+ <label class="cfgrow"><span><b>Estrelas do fundo</b></span>
+  <input type="range" id="rapidostars" min="0" max="100" value="55" aria-label="Intensidade das estrelas"></label>
+ <button class="popfull" type="button" id="rapidotodas">Todas as configurações</button>
+</div>
 <div class="backdrop" id="backdrop" hidden>
  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modaltitle">
   <div class="modalhead"><h2 id="modaltitle">Configurações</h2>
@@ -113,9 +146,9 @@
   </div>
  </div>
 </div>
-<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
-<script src="assets.js?v=20261227i-home7"></script>
-<script src="gsap.min.js?v=20261227i-home7"></script>
-<script src="script.js?v=20261227i-home7"></script>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="toasttexto"></span></div>
+<script src="assets.js?v=20261227j-home8"></script>
+<script src="gsap.min.js?v=20261227j-home8"></script>
+<script src="script.js?v=20261227j-home8"></script>
 </body>
 </html>
