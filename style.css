@@ -493,3 +493,43 @@ input:focus-visible+.switch{outline:2px solid var(--pur2);outline-offset:3px}
  .card .badge{font-size:9.5px;padding:4px 7px;letter-spacing:.08em}
  .card .save{width:30px;height:30px}
 }
+
+/* home14: fontes do Cosmic Live cromadas MEIO ROXAS (ordem do Goenji:
+   tema e roxo, adicionar roxo sem remover o cromado; icone CL intocado).
+   Cromo reflete o ambiente: topo prata/branco, horizonte escuro fino,
+   metade de baixo refletindo o roxo do tema (#8e4ec6/#b07fe0) em bandas
+   duras — nunca roxo chapado nem gradiente suave (logo-cromada-y2k). */
+.cromo{
+ background:linear-gradient(180deg,#ffffff 0%,#f4ecff 13%,#dcc6ff 27%,#b07fe0 41%,#5b2a8f 47%,#1c0733 50%,#ffffff 54%,#cfaef5 64%,#8e4ec6 81%,#eadcff 95%,#ffffff 100%);
+ -webkit-background-clip:text;background-clip:text;
+ -webkit-text-stroke:1px rgba(220,196,255,.45);
+ filter:drop-shadow(0 2px 0 rgba(18,4,38,.95)) drop-shadow(0 0 16px rgba(142,78,198,.34))}
+.cromo em{
+ background:linear-gradient(180deg,#ffffff 0%,#ecdfff 14%,#c9a0f2 30%,#8e4ec6 44%,#2a0f4a 50%,#ffffff 54%,#d9bfff 66%,#7a3fb8 83%,#f0e4ff 97%);
+ -webkit-background-clip:text;background-clip:text;
+ -webkit-text-fill-color:transparent;color:transparent}
+.cromo::after{background:#f0e4ff}
+.hero.live .herotitle small,.card.wide .cap span{
+ background:linear-gradient(180deg,#ffffff 0%,#ecdfff 24%,#c9a0f2 42%,#3d1666 52%,#f4ecff 58%,#b07fe0 78%,#ffffff 100%);
+ -webkit-background-clip:text;background-clip:text;
+ filter:drop-shadow(0 1px 0 rgba(18,4,38,.95))}
+.hero.live .chips span,.hero.live .herofoot .pill{
+ background:rgba(26,9,46,.62);border-color:rgba(176,127,224,.65);color:#ecdfff;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 10px rgba(40,8,80,.5)}
+.hero.live .ctabtn,.amigospanel .ctabtn,.card.wide .badge{
+ color:#22073f;
+ background:linear-gradient(180deg,#ffffff 0%,#f4ecff 20%,#dcc6ff 42%,#b07fe0 60%,#3d1666 72%,#ecdfff 79%,#9a63d4 100%);
+ border-color:rgba(233,220,255,.9);
+ box-shadow:inset 0 1px 0 #fff,inset 0 -2px 4px rgba(42,15,74,.5),0 4px 18px rgba(142,78,198,.4)}
+.hero.live .ctabtn:hover,.amigospanel .ctabtn:hover{
+ background:linear-gradient(180deg,#ffffff 0%,#faf5ff 20%,#ecdfff 42%,#c9a0f2 60%,#4a1f78 72%,#f4ecff 79%,#a874dd 100%)}
+.card.wide{box-shadow:inset 0 0 0 1px rgba(176,127,224,.45)}
+.card.wide:hover{box-shadow:inset 0 0 0 1.5px rgba(220,196,255,.9),0 14px 34px rgba(20,4,44,.55)}
+.card.wide .save{border-color:rgba(176,127,224,.55);color:#ecdfff}
+.card.wide .save.on{background:linear-gradient(180deg,#fff,#dcc6ff 42%,#3d1666 54%,#ecdfff 62%,#9a63d4);color:#22073f;border-color:rgba(233,220,255,.9)}
+.card.wide .save.on svg{fill:#22073f}
+.dots button[data-slide="0"]{background:#3a2a55}
+.dots button[data-slide="0"].on{
+ background:linear-gradient(180deg,#fff,#c9a0f2 44%,#2a0f4a 55%,#ecdfff 65%,#8e4ec6);
+ box-shadow:0 0 10px rgba(176,127,224,.7)}
+.hero.live .ctabtn:focus-visible,.card.wide:focus-visible{outline-color:#c9a0f2}
