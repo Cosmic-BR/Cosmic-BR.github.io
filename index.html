@@ -3,119 +3,120 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GOENJI</title>
-<meta name="description" content="Site do Goenji — tudo num lugar só.">
-<meta name="theme-color" content="#0e0714">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23150b1f'/%3E%3Cpath d='M9 9h9v5h-4v9H9z' fill='%23c084fc'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=20261227c-tela8">
+<title>Cosmic Code</title>
+<meta name="description" content="Cosmic Code — os apps do Goenji num lugar só: Cosmic Live e Cosmic Mic.">
+<meta name="theme-color" content="#0d0b12">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='9' fill='%230d0b12'/%3E%3Cpath d='M27 3a17 17 0 1 0 10 27A19 19 0 0 1 27 3Z' fill='%238E4EC6'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="style.css?v=20261227f-home2">
 </head>
 <body>
-<header class="topbar reveal" style="--d:0ms">
-  <a class="brand" href="./" aria-label="GOENJI — início">
-    <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 5h9v4.5h-4.5V19H5z"/></svg></span>
-    <span class="brand-name">GOENJI</span>
-  </a>
-
+<div class="window">
+ <div class="ambient" aria-hidden="true"></div><div class="stars" aria-hidden="true"></div>
+ <aside class="sidebar">
+  <a class="logo" href="./" aria-label="Cosmic Code — início"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M27 3a17 17 0 1 0 10 27A19 19 0 0 1 27 3Z" fill="#8E4EC6"/></svg><span>COSMIC</span></a>
   <nav class="nav" aria-label="Seções">
-    <span class="nav-ind" aria-hidden="true"></span>
-    <button class="nav-item is-active" aria-pressed="true" data-filter="todos" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
-      <span>Início</span>
-    </button>
-    <button class="nav-item" aria-pressed="false" data-filter="app" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V10M12 19V5M19 19v-7"/></svg>
-      <span>Apps</span>
-    </button>
-    <button class="nav-item" aria-pressed="false" data-filter="livre" type="button">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4" width="14" height="16" rx="2"/><path d="M9 9h6M9 13h6"/></svg>
-      <span>Guardados</span>
-    </button>
+   <button type="button" class="navlink on" data-nav="inicio" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="3.5" width="7" height="7" rx="1.6"/><rect x="3.5" y="13.5" width="7" height="7" rx="1.6"/><rect x="13.5" y="13.5" width="7" height="7" rx="1.6"/></svg>Início</button><button type="button" class="navlink" data-nav="apps" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5 21 8l-9 4.5L3 8Z"/><path d="m3.8 12.5 8.2 4.1 8.2-4.1"/><path d="m3.8 16.5 8.2 4.1 8.2-4.1"/></svg>Apps</button><button type="button" class="navlink" data-nav="amigos" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.4"/><path d="M3.2 19.5c.8-3 3-4.5 5.8-4.5s5 1.5 5.8 4.5"/><circle cx="17" cy="9.5" r="2.6"/><path d="M16.4 15.2c2.3.2 3.9 1.6 4.5 4"/></svg>Amigos</button><button type="button" class="navlink" data-nav="guardados" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 3.5h11V21L12 16.8 6.5 21Z"/></svg>Guardados</button>
   </nav>
-
-  <div class="top-actions">
-    <label class="search">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><path d="m16 16 4.5 4.5"/></svg>
-      <input id="busca" type="search" placeholder="Buscar" autocomplete="off" aria-label="Buscar no site">
-      <kbd>Ctrl K</kbd>
-    </label>
-    <a class="cta" href="#projetos">Abrir</a>
-    <span class="avatar" aria-hidden="true">G</span>
+  <div class="sidefoot">
+   <nav class="nav navb" aria-label="Outros"><button type="button" class="navlink" data-nav="config" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M12 2.8v3M12 18.2v3M2.8 12h3M18.2 12h3M5.5 5.5l2.1 2.1M16.4 16.4l2.1 2.1M18.5 5.5l-2.1 2.1M7.6 16.4l-2.1 2.1"/></svg>Configurações</button><button type="button" class="navlink" data-nav="ajuda" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.6 9.4A2.6 2.6 0 1 1 12 12.4v1.4"/><circle cx="12" cy="17" r=".4" fill="currentColor"/></svg>Ajuda</button></nav>
+   <button type="button" class="friendbox" data-soon="Chat de amigos e grupos">Chat de amigos<br>e grupos<b aria-hidden="true">+</b></button>
   </div>
-</header>
+ </aside>
+ <main class="main">
+  <div class="topbar">
+   <label class="search"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20.5 20.5-4.6-4.6"/></svg>
+    <input id="busca" type="search" placeholder="Buscar apps" aria-label="Buscar apps" autocomplete="off"></label>
+   <div class="topright">
+    <button type="button" class="circle" data-soon="Avisos" aria-label="Avisos"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.6 3H4.4Z"/><path d="M10 21a2.2 2.2 0 0 0 4 0"/></svg><span class="dot" aria-hidden="true"></span></button>
+    <div class="avatar" aria-hidden="true"><svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><path d="M27 3a17 17 0 1 0 10 27A19 19 0 0 1 27 3Z" fill="#8E4EC6"/></svg></div>
+    <div class="topname">GOENJI</div>
+   </div>
+  </div>
 
-<main class="wrap">
-  <section class="head reveal" style="--d:50ms">
-    <div>
-      <h1>Tudo num lugar só.</h1>
-      <p>Meus apps e projetos, guardados aqui.</p>
+  <div class="showcase" id="showcase">
+   <a class="hero" href="cosmic-live/" aria-label="Abrir o Cosmic Live">
+    <svg class="art" viewBox="0 0 800 344" preserveAspectRatio="xMidYMid slice">
+   <defs><radialGradient id="hg" cx="58%" cy="30%" r="75%">
+     <stop offset="0%" stop-color="#3d1d63"/><stop offset="55%" stop-color="#1d1230"/><stop offset="100%" stop-color="#0e0a18"/>
+   </radialGradient></defs>
+   <rect width="800" height="344" fill="url(#hg)"/>
+   <g fill="#fff"><circle cx="70" cy="60" r="1.8" opacity=".9"/><circle cx="180" cy="120" r="1.3" opacity=".7"/><circle cx="300" cy="46" r="1.6" opacity=".8"/><circle cx="660" cy="52" r="1.8" opacity=".9"/><circle cx="735" cy="130" r="1.3" opacity=".7"/><circle cx="120" cy="200" r="1.2" opacity=".55"/><circle cx="560" cy="90" r="1.2" opacity=".6"/><circle cx="420" cy="70" r="1.4" opacity=".75"/><circle cx="705" cy="215" r="1.5" opacity=".6"/><circle cx="245" cy="165" r="1.1" opacity=".5"/></g>
+   <path d="M552 40a118 118 0 1 0 74 196A132 132 0 0 1 552 40Z" fill="#8E4EC6"/>
+   <g><rect x="352" y="96" width="196" height="118" rx="14" fill="#0a0714" stroke="#e9d5ff" stroke-width="4"/>
+      <path d="M432 128l52 27-52 27Z" fill="#8E4EC6"/>
+      </g>
+   <path d="M0 344V292l90-26 70 18 95-34 80 22 105-30 90 20 100-26 85 18 85-14v104Z" fill="#070510"/>
+  </svg>
+    <span class="chips"><span class="chip">Tela ao vivo</span><span class="chip">Salas privadas</span><span class="chip">Chat</span><span class="chip hide-sm">Sem instalar</span><span class="chip plus" aria-hidden="true">+</span></span>
+    <span class="herotitle">COSMIC <span>LIVE</span></span>
+    <span class="friendsrow"><span class="fav" style="background:#8E4EC6">G</span><span class="fav" style="background:#3d6e8f">A</span><span class="fav" style="background:#8f5a3d">R</span><span class="fav" style="background:#4a7a52">L</span><span class="friendpill">amigos na sala</span></span>
+   </a>
+   <div class="sidecol">
+    <section class="sidecard" aria-label="Cosmic Live">
+     <h2>Cosmic Live</h2>
+     <p>Cria uma sala, manda o código e a galera assiste tua tela na hora.</p>
+     <div class="price">Grátis · PC e celular</div>
+     <a class="btn" href="cosmic-live/">Abrir agora</a>
+     <span class="plat" aria-hidden="true"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12.5" rx="2"/><path d="M9.5 20.5h5M12 17v3.5"/></svg></span>
+    </section>
+    <div class="thumbs">
+     <a class="thumb" href="cosmic-live/" aria-label="Cosmic Live no PC"><svg viewBox="0 0 156 87" preserveAspectRatio="xMidYMid slice">
+   <rect width="156" height="87" fill="#1d1230"/><circle cx="24" cy="18" r="1.6" fill="#fff"/><circle cx="132" cy="14" r="1.4" fill="#fff"/><circle cx="112" cy="34" r="1.2" fill="#fff" opacity=".7"/>
+   <path d="M118 8a26 26 0 1 0 16 43A29 29 0 0 1 118 8Z" fill="#8E4EC6"/>
+   <rect x="26" y="24" width="72" height="44" rx="7" fill="#0a0714" stroke="#e9d5ff" stroke-width="3"/><path d="M55 36l20 10-20 10Z" fill="#8E4EC6"/>
+   <path d="M0 87V72l40-8 36 6 42-8 38 6v19Z" fill="#070510"/></svg></a>
+     <a class="thumb" href="cosmic-live/" aria-label="Cosmic Live no celular"><svg viewBox="0 0 156 87" preserveAspectRatio="xMidYMid slice">
+   <rect width="156" height="87" fill="#150e24"/><circle cx="30" cy="16" r="1.5" fill="#fff"/><circle cx="70" cy="10" r="1.2" fill="#fff" opacity=".8"/><circle cx="140" cy="26" r="1.6" fill="#fff"/>
+   <rect x="58" y="12" width="40" height="66" rx="9" fill="#0a0714" stroke="#e9d5ff" stroke-width="3"/>
+   <path d="M84 24a13 13 0 1 0 8 22A15 15 0 0 1 84 24Z" fill="#8E4EC6"/><path d="M71 62h14" stroke="#8E4EC6" stroke-width="3.4" stroke-linecap="round"/>
+   <path d="M0 87V74l44-7 40 5 72-6v21Z" fill="#070510"/></svg></a>
     </div>
-    <div class="head-actions">
-      <span class="chip"><span class="dot" aria-hidden="true"></span> no ar</span>
-    </div>
+   </div>
+  </div>
+  <div class="dots" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i><i></i></div>
+
+  <div class="rowhead"><h3 id="rowtitle">Meus apps</h3><button type="button" class="ver-tudo" id="vertudo">Ver tudo</button></div>
+  <section class="row" id="row" aria-label="Meus apps">
+   <a class="cover c1" href="cosmic-live/" data-nome="cosmic live tela ao vivo sala amigos" data-cat="apps" data-guardado="1">
+    <svg class="art" viewBox="0 0 427 261" preserveAspectRatio="xMidYMid slice">
+    <defs><radialGradient id="c1g" cx="72%" cy="24%" r="80%"><stop offset="0%" stop-color="#4b256f"/><stop offset="60%" stop-color="#1d1230"/><stop offset="100%" stop-color="#0e0a18"/></radialGradient></defs>
+    <rect width="427" height="261" fill="url(#c1g)"/>
+    <g fill="#fff"><circle cx="46" cy="42" r="1.7"/><circle cx="150" cy="26" r="1.3" opacity=".8"/><circle cx="368" cy="40" r="1.6"/><circle cx="90" cy="110" r="1.2" opacity=".6"/><circle cx="330" cy="120" r="1.2" opacity=".6"/></g>
+    <path d="M330 18a76 76 0 1 0 48 127A85 85 0 0 1 330 18Z" fill="#8E4EC6"/>
+    <rect x="196" y="62" width="150" height="92" rx="12" fill="#0a0714" stroke="#e9d5ff" stroke-width="4"/>
+    <path d="M258 88l40 20-40 20Z" fill="#8E4EC6"/><path d="M271 154v16M240 174h62" stroke="#e9d5ff" stroke-width="4.4" stroke-linecap="round"/>
+    <path d="M0 261v-44l70-16 62 12 78-20 72 14 80-16 65 12v58Z" fill="#070510"/></svg><span class="tag on">● NO AR</span><span class="csub">Tua tela, ao vivo pros amigos</span><span class="ctitle">COSMIC LIVE</span></a>
+   <article class="cover c2" data-nome="cosmic mic microfone celular pc" data-cat="apps" tabindex="0" aria-label="Cosmic Mic, em breve">
+    <svg class="art" viewBox="0 0 217 261" preserveAspectRatio="xMidYMid slice">
+    <defs><radialGradient id="c2g" cx="50%" cy="26%" r="80%"><stop offset="0%" stop-color="#3d1d63"/><stop offset="100%" stop-color="#0e0a18"/></radialGradient></defs>
+    <rect width="217" height="261" fill="url(#c2g)"/>
+    <g fill="#fff"><circle cx="34" cy="40" r="1.6"/><circle cx="182" cy="30" r="1.4"/><circle cx="160" cy="96" r="1.2" opacity=".7"/><circle cx="48" cy="120" r="1.2" opacity=".6"/></g>
+    <path d="M186 10a30 30 0 1 0 19 50A34 34 0 0 1 186 10Z" fill="#8E4EC6" opacity=".85"/>
+    <rect x="86" y="34" width="46" height="86" rx="23" fill="#8E4EC6"/>
+    <path d="M86 62h46M86 84h46" stroke="#0e0a18" stroke-width="5"/>
+    <path d="M64 92a45 45 0 0 0 90 0" fill="none" stroke="#e9d5ff" stroke-width="6" stroke-linecap="round"/>
+    <path d="M109 137v30M82 172h54" stroke="#e9d5ff" stroke-width="6" stroke-linecap="round"/>
+    <path d="M0 261v-36l54-12 54 9 55-11 54 9v41Z" fill="#070510"/></svg><span class="tag">EM BREVE</span><span class="csub">Celular virando mic do PC</span><span class="ctitle">COSMIC<br>MIC</span></article>
+   <article class="cover c3" data-nome="espaco livre proximo projeto" data-cat="livre">
+    <svg class="art" viewBox="0 0 217 261" preserveAspectRatio="xMidYMid slice">
+    <rect width="217" height="261" fill="#120e1c"/>
+    <g fill="#fff"><circle cx="40" cy="52" r="1.5" opacity=".8"/><circle cx="176" cy="38" r="1.3" opacity=".7"/><circle cx="150" cy="130" r="1.2" opacity=".5"/><circle cx="60" cy="150" r="1.1" opacity=".5"/></g>
+    <rect x="18" y="18" width="181" height="148" rx="14" fill="none" stroke="#4a3a63" stroke-width="2" stroke-dasharray="7 8"/>
+    <path d="M128 52a44 44 0 1 0 28 73A49 49 0 0 1 128 52Z" fill="none" stroke="#8E4EC6" stroke-width="3.4"/>
+    <path d="M0 261v-30l54-10 54 8 55-9 54 8v33Z" fill="#070510"/></svg><span class="tag">LIVRE</span><span class="csub">Próximo projeto entra aqui</span><span class="ctitle">ESPAÇO<br>LIVRE</span></article>
+   <article class="cover c4" data-nome="espaco livre proximo projeto" data-cat="livre">
+    <svg class="art" viewBox="0 0 229 261" preserveAspectRatio="xMidYMid slice">
+    <rect width="229" height="261" fill="#100c19"/>
+    <g fill="#fff"><circle cx="46" cy="44" r="1.5" opacity=".8"/><circle cx="188" cy="60" r="1.3" opacity=".7"/><circle cx="170" cy="142" r="1.2" opacity=".5"/><circle cx="52" cy="138" r="1.1" opacity=".5"/></g>
+    <rect x="18" y="18" width="193" height="148" rx="14" fill="none" stroke="#4a3a63" stroke-width="2" stroke-dasharray="7 8"/>
+    <path d="M114 48l9 30 30 9-30 9-9 30-9-30-30-9 30-9Z" fill="none" stroke="#8E4EC6" stroke-width="3.4" stroke-linejoin="round"/>
+    <path d="M0 261v-30l57-10 57 8 58-9 57 8v33Z" fill="#070510"/></svg><span class="tag">LIVRE</span><span class="csub">Próximo projeto entra aqui</span><span class="ctitle">ESPAÇO<br>LIVRE</span></article>
   </section>
-
-  <section class="grid" id="projetos" aria-label="Projetos">
-    <a class="card reveal" style="--d:100ms" href="cosmic-live/" data-cat="app" data-nome="cosmic live compartilhar tela">
-      <div class="card-top">
-        <span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6M12 17v4"/></svg></span>
-        <span class="badge">no ar</span>
-      </div>
-      <h2>Cosmic Live</h2>
-      <p>Compartilhar tela com os amigos.</p>
-      <span class="card-foot">abrir <span class="seta" aria-hidden="true">→</span></span>
-    </a>
-
-    <article class="card is-empty reveal" style="--d:140ms" data-cat="livre" data-nome="espaço livre guardado">
-      <div class="card-top">
-        <span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 8 4-8 4-8-4z"/><path d="m4 12 8 4 8-4M4 16l8 4 8-4"/></svg></span>
-        <span class="badge badge-dim">livre</span>
-      </div>
-      <h2>Espaço livre</h2>
-      <p>Próximo projeto entra aqui.</p>
-      <span class="skeleton" aria-hidden="true"><i></i><i></i></span>
-    </article>
-
-    <article class="card is-empty reveal" style="--d:180ms" data-cat="livre" data-nome="espaço livre guardado">
-      <div class="card-top">
-        <span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8"/><path d="M12 8v4l3 2"/></svg></span>
-        <span class="badge badge-dim">livre</span>
-      </div>
-      <h2>Espaço livre</h2>
-      <p>Próximo projeto entra aqui.</p>
-      <span class="skeleton" aria-hidden="true"><i></i><i></i></span>
-    </article>
-  </section>
-
-  <p class="vazio" id="vazio" hidden>Nada encontrado.</p>
-  <p class="sr-only" id="resultado-live" aria-live="polite"></p>
-
-  <section class="panel reveal" style="--d:220ms" aria-label="Resumo">
-    <div class="panel-head">
-      <span class="card-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19V10M12 19V5M19 19v-7"/></svg></span>
-      <div>
-        <h2>Guardado aqui</h2>
-        <p>Um site só, cada app na sua página.</p>
-      </div>
-    </div>
-    <ul class="rows">
-      <li>
-        <span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="12" rx="2"/><path d="M9 21h6"/></svg></span>
-        <span class="row-name">Cosmic Live</span>
-        <span class="row-state">no ar</span>
-      </li>
-      <li>
-        <span class="row-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span>
-        <span class="row-name">Espaços livres</span>
-        <span class="row-state" id="count-livres">2</span>
-      </li>
-    </ul>
-  </section>
-
-  <footer class="foot reveal" style="--d:260ms">
-    <span>GOENJI</span>
-    <span class="foot-mono" id="ano"></span>
-  </footer>
-</main>
-<script src="script.js?v=20261227c-tela8"></script>
+  <p class="vazio" id="vazio" hidden>Nada com esse nome por aqui.</p>
+  <p class="sr" id="live" aria-live="polite"></p>
+ </main>
+</div>
+<div class="toast" id="toast" role="status" hidden></div>
+<script src="script.js?v=20261227f-home2"></script>
 </body>
 </html>
