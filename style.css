@@ -534,45 +534,49 @@ input:focus-visible+.switch{outline:2px solid var(--pur2);outline-offset:3px}
  box-shadow:0 0 10px rgba(176,127,224,.7)}
 .hero.live .ctabtn:focus-visible,.card.wide:focus-visible{outline-color:#c9a0f2}
 
-/* home15: CL CENTRALIZADO (print do Goenji: vermelho=canto esbarrando nos
-   mini-cards, azul=centro do hero acima do nome). Tribunal Mega Brain All:
-   azul literal colide com o titulo; vencedora = eixo central unico —
-   CL centrado em 50% acima do nome, titulo e CTA centrados no mesmo eixo,
-   chips no canto, mini-cards no canto sem encostar. Icone intocado (arte/
-   qualidade), so posicao/tamanho. Gate novo dele: icone sempre conferido
-   centralizado e sem colidir antes de entregar. */
-/* CL: caixa quadrada centrada no topo do hero; visual do CL ~61% da caixa */
+
+/* home16: correcao do Goenji — a home15 centralizou TUDO no PC e ele so
+   pediu a LOGO CL centralizada. Desktop (>1024px): titulo, botao,
+   selo, chips e card voltam as posicoes da home14; SO o CL fica centrado
+   em 50% do hero, sem colidir (gate de icones dele). Mobile (<=640px):
+   fica como a home15, ordem dele. Arte/qualidade do CL intocadas. */
+/* CL centrado no hero (todos os tamanhos, como aprovado) */
 .hero.live>img{position:absolute;left:50%;top:2%;height:58%;width:auto;aspect-ratio:1;
  translate:-50% 0;object-fit:contain;object-position:50% 50%}
-/* titulo e CTA no mesmo eixo central, abaixo do CL */
-.hero.live .herotitle{left:0;right:0;bottom:64px;text-align:center}
-.hero.live .herofoot{left:0;right:0;bottom:16px;justify-content:center}
-/* sparkles acompanham o CL centrado (nao mais o canto direito) */
+/* sparkles acompanham o CL centrado */
 .clfx i:nth-child(1){right:auto;left:41%;top:12%}
 .clfx i:nth-child(2){right:auto;left:58%;top:22%}
 .clfx i:nth-child(3){right:auto;left:44%;bottom:auto;top:38%}
 .clfx i:nth-child(4){right:auto;left:60%;bottom:auto;top:40%}
 .clfx i:nth-child(5){right:auto;left:38%;top:30%}
-/* card: CL centrado tambem, respiro do badge/guardar/legenda */
-.card.wide img{object-position:50% 50%;padding:2px 64px 40px}
-/* hero baixo (1366x657 util): CL menor pra nao encostar no titulo */
+/* hero baixo no PC: CL menor pra nao encostar no titulo (posicoes home14) */
 @media(max-height:700px) and (min-width:641px){
  .hero.live>img{height:52%;top:1%}
- .hero.live .herotitle{bottom:58px}
- .hero.live .herofoot{bottom:12px}
 }
-/* tablet: thumbs somem (home13); CL menor e abaixo da linha dos chips */
+/* tablet (641-1024): fica como a home15 (PC e onde os mini-cards existem,
+   >1024; mobile <=640 tambem home15) */
 @media(max-width:1024px) and (min-width:641px){
  .hero.live>img{height:46%;top:11%}
- .card.wide img{padding:2px 18px 40px}
- .hero.live .herotitle{font-size:46px}
+ .hero.live .herotitle{left:0;right:0;bottom:64px;text-align:center;font-size:46px}
+ .hero.live .herotitle small{display:block;width:fit-content;margin:0 auto 7px}
+ .hero.live .herofoot{left:0;right:0;bottom:16px;justify-content:center}
+ .card.wide img{object-position:50% 50%;padding:2px 18px 40px}
 }
-/* mobile: coluna central compacta, chips no topo, sem thumbs */
+/* PC: sparkles do CARD voltam pra direita (home14), em volta do CL do card;
+   os do hero seguem centrados com o CL. Sem isso o sparkle centrado vazava
+   pro card (auditoria multiagente). */
+@media(min-width:1025px){
+ .card.wide .clfx i:nth-child(1){left:auto;right:31%;top:16%}
+ .card.wide .clfx i:nth-child(2){left:auto;right:9%;top:30%}
+ .card.wide .clfx i:nth-child(3){left:auto;right:24%;top:auto;bottom:18%}
+ .card.wide .clfx i:nth-child(4){left:auto;right:5%;top:auto;bottom:34%}
+ .card.wide .clfx i:nth-child(5){left:auto;right:40%;top:52%}
+}
+/* mobile: home15 intacta — coluna central compacta, card centrado */
 @media(max-width:640px){
  .hero.live>img{height:43%;top:10%}
- .hero.live .herotitle{bottom:62px}
- .hero.live .herofoot{bottom:14px}
- .card.wide img{padding:2px 44px 40px}
+ .hero.live .herotitle{left:0;right:0;bottom:62px;text-align:center}
+ .hero.live .herotitle small{display:block;width:fit-content;margin:0 auto 7px}
+ .hero.live .herofoot{left:0;right:0;bottom:14px;justify-content:center}
+ .card.wide img{object-position:50% 50%;padding:2px 44px 40px}
 }
-/* eyebrow empilhado e centrado acima do nome: titulo nao alcanca os thumbs */
-.hero.live .herotitle small{display:block;width:fit-content;margin:0 auto 7px}
