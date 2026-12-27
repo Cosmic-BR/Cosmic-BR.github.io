@@ -273,7 +273,7 @@
 
   // hero: dots + thumbs trocam destaque com transicao
   var slides = [
-    { art: 'live', eyebrow: 'TRANSMITA SUA TELA', title: '<span class="cromo">COSMIC <em>LIVE</em></span>', href: 'cosmic-live/', cta: 'Abrir agora', pos: '82% 50%', chips: ['Tela ao vivo', 'Sala com código'], pill: 'grátis · direto do navegador', alt: 'Ícone do Cosmic Live' },
+    { art: 'live', eyebrow: 'TRANSMITA SUA TELA', title: '<span class="cromo">COSMIC <em>LIVE</em></span>', href: 'cosmic-live/', cta: 'Abrir agora', pos: '50% 50%', chips: ['Tela ao vivo', 'Sala com código'], pill: 'grátis · direto do navegador', alt: 'Ícone do Cosmic Live' },
     { art: 'mic', eyebrow: 'CELULAR VIRA MICROFONE', title: 'COSMIC <em>MIC</em>', soon: 'Cosmic Mic', cta: 'Em breve', pos: '50% 62%', chips: ['Celular vira mic', 'Sem fio'], pill: 'em breve', alt: 'Arte do Cosmic Mic' },
     { art: 'lua', eyebrow: 'EM CONSTRUÇÃO', title: 'ESPAÇO <em>LIVRE</em>', soon: 'Espaço livre', cta: 'Em breve', pos: '50% 40%', chips: ['Em construção', 'Novidade'], pill: 'em breve', alt: 'Arte do Espaço livre' }
   ];
