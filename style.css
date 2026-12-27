@@ -335,3 +335,61 @@ border:1px solid rgba(142,78,198,.4);display:grid;place-items:center;margin-bott
 .clfx i:nth-child(5){right:40%;top:52%;width:9px;height:9px;animation-delay:3.5s}
 @keyframes clpisca{0%,100%{opacity:0;transform:scale(.4) rotate(0deg)}12%{opacity:.95;transform:scale(1) rotate(25deg)}26%{opacity:0;transform:scale(.4) rotate(50deg)}}
 @media (max-width:760px){.hero.live img{object-position:122% 42%}.card.wide img{object-position:84% 50%}}
+
+/* home10: correcoes da print do Goenji — card/hero preenchidos de estrelas
+   (sem faixa preta morta), estrelas PASSANDO em parallax e nome COSMIC LIVE
+   em lettering cromado afiado (referencia katakana azul dele).
+   Cromo = bandas duras claro->escuro com horizonte escuro (logo-cromada-y2k),
+   nunca gradiente suave. Um movimento manda; interruptor .no-anim mata tudo. */
+
+/* fundo de estrelas cobrindo hero e card inteiros, deslizando sem costura */
+.hero.live,.card.wide{background-color:#040309;
+ background-image:
+  radial-gradient(1.5px 1.5px at 24px 38px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 96px 150px,#cfd8ff,transparent 70%),
+  radial-gradient(1.8px 1.8px at 168px 64px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 228px 196px,#e6dcff,transparent 70%),
+  radial-gradient(1.2px 1.2px at 58px 238px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 140px 262px,#b9c8ff,transparent 70%),
+  radial-gradient(1.4px 1.4px at 258px 108px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 196px 24px,#e6dcff,transparent 70%),
+  radial-gradient(1.1px 1.1px at 36px 128px,#fff,transparent 70%),
+  radial-gradient(1.6px 1.6px at 118px 92px,#dfe8ff,transparent 70%);
+ background-size:280px 280px;background-repeat:repeat;
+ animation:ceupassa 20s linear infinite}
+@keyframes ceupassa{from{background-position:0 0}to{background-position:-280px 280px}}
+/* a arte quadrada funde no fundo: bordas do preto somem, CL intocado no meio */
+.hero.live img,.card.wide img{
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent),linear-gradient(0deg,transparent,#000 10%,#000 90%,transparent);
+ -webkit-mask-composite:source-in;
+ mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent),linear-gradient(0deg,transparent,#000 10%,#000 90%,transparent);
+ mask-composite:intersect}
+/* segunda camada de estrelas maiores passando na frente, parallax contrario */
+.clfx::before{inset:0;
+ background-image:
+  radial-gradient(2.2px 2.2px at 70px 90px,#fff,transparent 70%),
+  radial-gradient(1.7px 1.7px at 300px 210px,#dfe8ff,transparent 70%),
+  radial-gradient(2px 2px at 190px 360px,#fff,transparent 70%),
+  radial-gradient(1.6px 1.6px at 410px 60px,#e6dcff,transparent 70%),
+  radial-gradient(1.8px 1.8px at 120px 430px,#fff,transparent 70%),
+  radial-gradient(1.5px 1.5px at 380px 320px,#cfd8ff,transparent 70%);
+ background-size:460px 460px;background-repeat:repeat;
+ animation:ceupassa2 30s linear infinite}
+@keyframes ceupassa2{from{background-position:0 0}to{background-position:460px 460px}}
+
+/* lettering cromado afiado do nome (hero + card), estilo da referencia dele */
+.cromo{position:relative;display:inline-block;font-style:italic;
+ transform:skewX(-7deg);letter-spacing:.015em;
+ background:linear-gradient(180deg,#ffffff 0%,#eaf6ff 14%,#a9d6ff 30%,#3d8bff 44%,#0a1e5e 50%,#f4fbff 54%,#8fd0ff 66%,#1c56d8 82%,#cfeaff 96%,#ffffff 100%);
+ -webkit-background-clip:text;background-clip:text;
+ -webkit-text-fill-color:transparent;color:transparent;
+ -webkit-text-stroke:1px rgba(190,225,255,.4);
+ filter:drop-shadow(0 2px 0 rgba(4,8,36,.95)) drop-shadow(0 0 16px rgba(70,130,255,.28))}
+.cromo em{font-style:italic;color:transparent;-webkit-text-fill-color:transparent}
+.card .cap b.cromo{font-size:22px}
+.cromo::after{content:"";position:absolute;top:-.32em;right:-.55em;width:.34em;height:.34em;
+ background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+ animation:clpisca 4.6s ease-in-out infinite}
+@media (max-width:760px){.card .cap b.cromo{font-size:20px}}
+/* veu mais leve no slide live: estrela aparece tambem do lado do titulo */
+.hero.live .veil{background:linear-gradient(90deg,rgba(5,4,10,.42),transparent 58%),linear-gradient(0deg,rgba(5,4,10,.38),transparent 42%)}

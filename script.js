@@ -39,9 +39,10 @@
   var W, H, stars = [], starsOn = true;
   function size() {
     W = cv.width = innerWidth; H = cv.height = innerHeight;
-    stars = Array.from({ length: 130 }, function () {
-      return { x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.3 + .3,
-               s: Math.random() * .06 + .015, p: Math.random() * 6.28 };
+    stars = Array.from({ length: 170 }, function () {
+      var d = Math.random() * .75 + .25; // profundidade: perto anda mais (parallax)
+      return { x: Math.random() * W, y: Math.random() * H, r: d * 1.5 + .3, d: d,
+               p: Math.random() * 6.28 };
     });
   }
   size(); addEventListener('resize', function () { size(); posicionaPill(false); });
@@ -52,7 +53,10 @@
       var s = stars[i];
       cx.globalAlpha = .35 + .65 * Math.abs(Math.sin(t / 1400 + s.p));
       cx.fillStyle = '#e9e2ff'; cx.beginPath();
-      cx.arc(s.x, (s.y + t * s.s / 16) % H, s.r, 0, 6.28); cx.fill();
+      var vx = s.d * 26, vy = s.d * 11; // px/s: estrela perto cruza a tela em ~1min
+      var x = ((s.x - t / 1000 * vx) % W + W) % W;
+      var y = ((s.y + t / 1000 * vy) % H + H) % H;
+      cx.arc(x, y, s.r, 0, 6.28); cx.fill();
     }
     cx.globalAlpha = 1;
   }
@@ -260,7 +264,7 @@
 
   // hero: dots + thumbs trocam destaque com transicao
   var slides = [
-    { art: 'live', eyebrow: 'TRANSMITA SUA TELA', title: 'COSMIC <em>LIVE</em>', href: 'cosmic-live/', cta: 'Abrir agora', pos: '82% 50%' },
+    { art: 'live', eyebrow: 'TRANSMITA SUA TELA', title: '<span class="cromo">COSMIC <em>LIVE</em></span>', href: 'cosmic-live/', cta: 'Abrir agora', pos: '82% 50%' },
     { art: 'mic', eyebrow: 'CELULAR VIRA MICROFONE', title: 'COSMIC <em>MIC</em>', soon: 'Cosmic Mic', cta: 'Em breve', pos: '50% 62%' },
     { art: 'lua', eyebrow: 'EM CONSTRUÇÃO', title: 'ESPAÇO <em>LIVRE</em>', soon: 'Espaço livre', cta: 'Em breve', pos: '50% 40%' }
   ];
