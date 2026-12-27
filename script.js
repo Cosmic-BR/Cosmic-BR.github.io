@@ -1,15 +1,33 @@
 // Cosmic Code — homepage v6: sem card roxo, nav viva, transicao GSAP, config de verdade.
 (function () {
   'use strict';
+  // O Windows pode reportar prefers-reduced-motion (animacoes do sistema
+  // desligadas) e isso matava TODAS as animacoes do site em silencio.
+  // Quem manda aqui e o interruptor em Configuracoes (padrao: ligado).
   var reducedOS = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var q = new URLSearchParams(location.search);
   var freeze = q.get('t');
 
   // config persistente (Configuracoes de verdade)
   var cfg = { anim: true, stars: 55 };
-  try { Object.assign(cfg, JSON.parse(localStorage.getItem('cosmic-config') || '{}')); } catch (e) {}
-  function salvaCfg() { try { localStorage.setItem('cosmic-config', JSON.stringify(cfg)); } catch (e) {} }
-  function animOn() { return cfg.anim && !reducedOS && typeof window.gsap !== 'undefined'; }
+  // chave v2: um 'anim:false' salvo na v6 nao pode deixar o site parado pra sempre
+  try {
+    var salvo = JSON.parse(localStorage.getItem('cosmic-config-v2') || 'null');
+    if (salvo) Object.assign(cfg, salvo);
+    else { var velho = JSON.parse(localStorage.getItem('cosmic-config') || '{}');
+           if (typeof velho.stars === 'number') cfg.stars = velho.stars; }
+  } catch (e) {}
+  function salvaCfg() { try { localStorage.setItem('cosmic-config-v2', JSON.stringify(cfg)); } catch (e) {} }
+  var temGsap = typeof window.gsap !== 'undefined';
+  function animOn() { return !!cfg.anim; }
+  function aplicaClasses() {
+    document.body.classList.toggle('no-anim', !cfg.anim);
+    document.body.classList.toggle('no-gsap', !temGsap);
+  }
+  aplicaClasses();
+  if (window.console) console.info('[Cosmic] animacoes:', cfg.anim ? 'ligadas' : 'desligadas (Configuracoes)',
+    '| GSAP:', temGsap ? 'ok' : 'ausente, fallback CSS/WAAPI',
+    '| reduced-motion do sistema:', reducedOS);
 
   document.querySelectorAll('img[data-art]').forEach(function (img) {
     var src = window.COSMIC_ART && window.COSMIC_ART[img.dataset.art];
@@ -49,7 +67,7 @@
   var toast = document.getElementById('toast'), toastTimer = null;
   function avisa(msg) {
     toast.textContent = msg; toast.hidden = false;
-    if (animOn()) gsap.fromTo(toast, { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .3, ease: 'power2.out' });
+    if (animOn() && temGsap) gsap.fromTo(toast, { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .3, ease: 'power2.out' });
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toast.hidden = true; }, 3200);
   }
@@ -122,7 +140,7 @@
     var ativo = document.querySelector('aside nav a.on');
     if (!ativo || !pill) return;
     var alvo = { y: ativo.offsetTop, height: ativo.offsetHeight, opacity: 1 };
-    if (anima && animOn()) gsap.to(pill, Object.assign(alvo, { duration: .45, ease: 'power3.inOut' }));
+    if (anima && animOn() && temGsap) gsap.to(pill, Object.assign(alvo, { duration: .45, ease: 'power3.inOut' }));
     else if (typeof window.gsap !== 'undefined') gsap.set(pill, alvo);
     else { pill.style.transform = 'translateY(' + alvo.y + 'px)'; pill.style.opacity = '1'; }
   }
@@ -131,6 +149,24 @@
     marcaNav(nome);
     var box = document.getElementById('view');
     if (!animOn()) { montaView(nome); return; }
+    if (!temGsap) { // fallback nativo: nunca corte seco
+      trocando = true;
+      var sai = box.animate([{opacity:1,transform:'translateY(0)'},{opacity:0,transform:'translateY(16px)'}],
+        {duration:220,easing:'ease-in',fill:'forwards'});
+      sai.onfinish = function () {
+        sai.cancel();
+        montaView(nome);
+        box.animate([{opacity:0,transform:'translateY(22px)'},{opacity:1,transform:'translateY(0)'}],
+          {duration:480,easing:'cubic-bezier(.23,1,.32,1)'});
+        box.querySelectorAll('.hero:not([hidden]),.amigospanel:not([hidden]),.card:not([hidden])')
+          .forEach(function (el, i) {
+            el.animate([{opacity:0,transform:'translateY(26px)'},{opacity:1,transform:'translateY(0)'}],
+              {duration:520,delay:i*70,easing:'cubic-bezier(.23,1,.32,1)',fill:'backwards'});
+          });
+        setTimeout(function () { trocando = false; }, 560);
+      };
+      return;
+    }
     trocando = true;
     gsap.to(box, { autoAlpha: 0, y: 18, duration: .26, ease: 'power2.in', onComplete: function () {
       montaView(nome);
@@ -163,7 +199,7 @@
       else guardados.add(card.dataset.app);
       try { localStorage.setItem('cosmic-guardados', JSON.stringify(Array.from(guardados))); } catch (e) {}
       pintaGuardados(); aplicaCards();
-      if (animOn()) gsap.fromTo(btn, { scale: .7 }, { scale: 1, duration: .4, ease: 'back.out(2.5)' });
+      if (animOn() && temGsap) gsap.fromTo(btn, { scale: .7 }, { scale: 1, duration: .4, ease: 'back.out(2.5)' });
       avisa(guardados.has(card.dataset.app) ? 'Guardado. Acha em Guardados.' : 'Tirado dos guardados.');
     }
     btn.addEventListener('click', alterna);
@@ -205,10 +241,15 @@
         cta.onclick = function (ev) { ev.preventDefault(); avisa(slide.soon + ' — em breve.'); };
       }
     }
-    if (animOn()) {
+    if (animOn() && temGsap) {
       gsap.to(hero, { autoAlpha: .2, scale: .992, duration: .24, ease: 'power2.in', onComplete: function () {
         troca(); gsap.to(hero, { autoAlpha: 1, scale: 1, duration: .5, ease: 'power3.out' });
       } });
+    } else if (animOn()) {
+      var sai = hero.animate([{opacity:1},{opacity:.15}], {duration:220,easing:'ease-in',fill:'forwards'});
+      sai.onfinish = function () { sai.cancel(); troca();
+        hero.animate([{opacity:.15,transform:'scale(.992)'},{opacity:1,transform:'scale(1)'}],
+          {duration:480,easing:'cubic-bezier(.23,1,.32,1)'}); };
     } else troca();
   }
   document.querySelectorAll('[data-slide]').forEach(function (el) {
@@ -222,15 +263,20 @@
     document.getElementById('modalconfig').hidden = qual === 'ajuda';
     document.getElementById('modalajuda').hidden = qual !== 'ajuda';
     backdrop.hidden = false;
-    if (animOn()) {
+    if (animOn() && temGsap) {
       gsap.fromTo(backdrop, { autoAlpha: 0 }, { autoAlpha: 1, duration: .25 });
       gsap.fromTo('.modal', { y: 26, scale: .96, autoAlpha: 0 },
         { y: 0, scale: 1, autoAlpha: 1, duration: .42, ease: 'power3.out' });
+    } else if (animOn()) {
+      backdrop.animate([{opacity:0},{opacity:1}], {duration:240});
+      document.querySelector('.modal').animate(
+        [{opacity:0,transform:'translateY(26px) scale(.96)'},{opacity:1,transform:'none'}],
+        {duration:400,easing:'cubic-bezier(.23,1,.32,1)'});
     }
     document.getElementById('modalclose').focus();
   }
   function fechaModal() {
-    if (animOn()) gsap.to(backdrop, { autoAlpha: 0, duration: .22, onComplete: function () {
+    if (animOn() && temGsap) gsap.to(backdrop, { autoAlpha: 0, duration: .22, onComplete: function () {
       backdrop.hidden = true; gsap.set(backdrop, { clearProps: 'opacity,visibility' });
     } });
     else backdrop.hidden = true;
@@ -247,7 +293,7 @@
   var cfgAnim = document.getElementById('cfganim'), cfgStars = document.getElementById('cfgstars');
   cfgAnim.checked = cfg.anim; cfgStars.value = cfg.stars;
   cfgAnim.addEventListener('change', function () {
-    cfg.anim = cfgAnim.checked; salvaCfg();
+    cfg.anim = cfgAnim.checked; salvaCfg(); aplicaClasses();
     starsOn = cfg.anim;
     if (!cfg.anim && typeof window.gsap !== 'undefined') {
       gsap.globalTimeline.getChildren().forEach(function (t) { if (t !== gsap.globalTimeline) t.kill(); });
@@ -267,16 +313,18 @@
   });
   if (!cfg.anim) starsOn = false;
 
-  // entrada + hover (GSAP original)
-  if (animOn()) {
+  // entrada + hover (GSAP original; sem GSAP, CSS nativo assume via .no-gsap)
+  if (animOn() && temGsap) {
     var tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-    tl.from('aside .anim', { x: -18, autoAlpha: 0, duration: .5, stagger: .05 })
-      .from('main .top', { y: -14, autoAlpha: 0, duration: .5 }, '-=.35')
-      .from('.hero', { y: 28, autoAlpha: 0, scale: .985, duration: .7 }, '-=.3')
-      .from('.dots,.rowhead', { autoAlpha: 0, duration: .4 }, '-=.35')
-      .from('.card', { y: 30, autoAlpha: 0, duration: .6, stagger: .08, clearProps: 'transform' }, '-=.25')
-      .add(function () { posicionaPill(true); }, '-=.4');
-    gsap.to('.hero img', { scale: 1.045, duration: 9, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+    tl.from('aside .anim', { x: -26, autoAlpha: 0, duration: .6, stagger: .06 })
+      .from('main .top', { y: -20, autoAlpha: 0, duration: .6 }, '-=.4')
+      .from('.hero', { y: 40, autoAlpha: 0, scale: .975, duration: .85 }, '-=.35')
+      .from('.dots,.rowhead', { autoAlpha: 0, y: 12, duration: .5 }, '-=.4')
+      .from('.card', { y: 42, autoAlpha: 0, duration: .7, stagger: .1, clearProps: 'transform' }, '-=.3')
+      .add(function () { posicionaPill(true); }, '-=.45');
+    gsap.to('.hero img', { scale: 1.06, duration: 8, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+  }
+  if (temGsap) {
     document.querySelectorAll('.card,.thumbs button').forEach(function (el) {
       el.addEventListener('mouseenter', function () {
         if (!animOn()) return;
@@ -289,7 +337,7 @@
       el.addEventListener('pointerdown', function () { if (animOn()) gsap.to(el, { scale: .985, duration: .12 }); });
       el.addEventListener('pointerup', function () { gsap.to(el, { scale: 1, duration: .2 }); });
     });
-    if (freeze !== null) {
+    if (freeze !== null && animOn()) {
       tl.pause(); tl.seek(Math.min(+freeze, tl.duration()));
       posicionaPill(false);
       if (q.get('hover')) {
@@ -298,7 +346,6 @@
         gsap.set(c.querySelector('img'), { scale: 1.05 });
       }
     }
-  } else {
-    posicionaPill(false);
   }
+  posicionaPill(false);
 })();
