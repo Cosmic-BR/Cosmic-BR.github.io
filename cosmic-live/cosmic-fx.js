@@ -10,6 +10,13 @@
   const ctx = canvas.getContext('2d');
   let W = 0, H = 0, stars = [], raf = 0, mx = 0, my = 0, tx = 0, ty = 0;
   let burst = 0, shooting = null, nextShoot = performance.now() + 7000 + Math.random() * 6000;
+  let frames = 0, paused = false;
+  // tela9: enquanto compartilha tela/câmera (is-live/is-sharing), o fundo
+  // fica ESTÁTICO — rAF permanente de canvas em tela cheia era carga de
+  // GPU somada à captura+encode no incidente. Retoma ao parar.
+  const shouldPause = () => document.body.classList.contains('is-live')
+    || document.body.classList.contains('is-sharing');
+  window.__cosmicStars = { frames: () => frames, paused: () => paused };
 
   function resize() {
     const dpr = Math.min(devicePixelRatio || 1, 1.5);
@@ -30,6 +37,7 @@
   }
 
   function draw(now) {
+    frames += 1;
     ctx.clearRect(0, 0, W, H);
     mx += (tx - mx) * .04; my += (ty - my) * .04;
     const cx = W / 2, cy = H / 2;
@@ -72,8 +80,23 @@
       }
     }
     if (burst > 0) burst = Math.max(0, burst - .016);
-    if (!reduced && !document.hidden) raf = requestAnimationFrame(draw);
+    paused = shouldPause();
+    canvas.dataset.paused = paused ? '1' : '';
+    if (!reduced && !document.hidden && !paused) raf = requestAnimationFrame(draw);
   }
+  function syncPause() {
+    if (reduced) { paused = shouldPause(); canvas.dataset.paused = paused ? '1' : ''; return; }
+    if (shouldPause()) {
+      // um último desenho estático e para o rAF
+      cancelAnimationFrame(raf);
+      burst = 0; shooting = null;
+      draw(performance.now());
+    } else if (!document.hidden) {
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(draw);
+    }
+  }
+  new MutationObserver(syncPause).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 
   addEventListener('resize', resize);
   addEventListener('pointermove', (e) => {
@@ -88,7 +111,7 @@
   }, { passive: true });
   document.addEventListener('visibilitychange', () => {
     cancelAnimationFrame(raf);
-    if (!document.hidden && !reduced) raf = requestAnimationFrame(draw);
+    if (!document.hidden && !reduced && !shouldPause()) raf = requestAnimationFrame(draw);
   });
 
   /* Animação ao transmitir: anel saindo do botão + estrelas explodem

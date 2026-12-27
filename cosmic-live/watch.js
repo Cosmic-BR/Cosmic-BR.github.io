@@ -20,7 +20,7 @@ const chatEmptyEl = $('chat-empty');
 // Versão do protocolo de mídia: vai no register e volta no peerView; se
 // alguém estiver com aba antiga (cache), o outro lado avisa em vez de
 // ficar no spinner sem explicação.
-const PROTO = 'tela8';
+const PROTO = 'tela9';
 // Caixa de entrada direta de mídia (media-signal.js): mediaId estável
 // nesta página, sobrevive a reconexões da sala.
 const MY_MEDIA_ID = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
@@ -54,7 +54,7 @@ const state = {
 };
 
 const local = {
-  screen: { active: false, stream: null },
+  screen: { active: false, stream: null, surface: null },
   camera: { active: false, stream: null },
   mic: { active: false, stream: null }
 };
@@ -80,7 +80,7 @@ const RESOLUTION_OPTIONS = [
   { value: '720p', label: '720p', width: 1280, height: 720 },
   { value: '900p', label: '900p', width: 1600, height: 900 },
   { value: '1080p', label: 'Full HD (1080p)', width: 1920, height: 1080 },
-  { value: '1440p', label: '2K (1440p)', width: 2560, height: 1440 }
+  { value: '1440p', label: '2K (1440p · máx 30fps por segurança)', width: 2560, height: 1440 }
 ];
 const FPS_OPTIONS = [15, 24, 30, 60];
 // Bitrate: "Automático" acompanha o preset (e é o caminho de volta de
@@ -118,12 +118,15 @@ function autoBitrateKbps(resolution, fps, profile) {
   return Math.min(12000, Math.max(500, kbps));
 }
 function effectiveBitrateKbps() {
-  if (quality.bitrate === 'auto') return autoBitrateKbps(quality.resolution, quality.fps, quality.profile);
+  if (quality.bitrate === 'auto') return autoBitrateKbps(quality.resolution, effectiveFps(), quality.profile);
   const spec = BITRATE_OPTIONS.find((o) => o.value === quality.bitrate);
-  return spec && spec.kbps ? spec.kbps : autoBitrateKbps(quality.resolution, quality.fps, quality.profile);
+  return spec && spec.kbps ? spec.kbps : autoBitrateKbps(quality.resolution, effectiveFps(), quality.profile);
 }
 function effectiveFps() {
-  // Texto trava em 30: cada bit vai pra nitidez, não pra quadro extra
+  // Texto trava em 30: cada bit vai pra nitidez, não pra quadro extra.
+  // tela9: 2K também trava em 30 — 1440p60 codificando derrete o PC
+  // (incidente 2026-12-27); 1440p só como escolha explícita e a 30 fps.
+  if (quality.resolution === '1440p') return Math.min(quality.fps, 30);
   return quality.profile === 'text' ? Math.min(quality.fps, 30) : quality.fps;
 }
 
@@ -141,16 +144,37 @@ function writeStoredQuality(key, value) {
   } catch { /* ignore */ }
 }
 
+let qualityMigrationNotice = '';
 function loadQuality() {
-  // migração tela8: valores salvos da escada velha caem no degrau vizinho
-  const resMap = { '576p': '480p', '2160p': '1440p' };
-  const bitMap = { maximo: 'par2k', extremo: 'par2k' };
-  let res = readStoredQuality(QUALITY_STORAGE.resolution);
+  // migração tela9: NUNCA sobe. 2160p (escada velha) cai pra 1080p, não
+  // pra 2K — a migração tela8 2160p→1440p sem avisar/gravar foi uma das
+  // causas do incidente (pílula 2K sem o Goenji ter escolhido 2K).
+  // Valor desconhecido também cai pra 1080p (antes resolutionSpec
+  // desconhecido caía na ÚLTIMA opção = 1440p). Mudou → grava e avisa.
+  const resMap = { '576p': '480p', '2160p': '1080p' };
+  // bitrate da escada velha (maximo/extremo) NÃO vira teto manual de
+  // 12 Mbps: cai pra Automático (pelo preset), grava e avisa — tribunal
+  // tela9 pegou isso na prova independente (12/13).
+  const bitMap = { maximo: 'auto', extremo: 'auto' };
+  const storedRes = readStoredQuality(QUALITY_STORAGE.resolution);
+  let res = storedRes;
   if (resMap[res]) res = resMap[res];
+  if (res && !RESOLUTION_OPTIONS.some((o) => o.value === res)) res = DEFAULT_QUALITY.resolution;
+  if (storedRes && res !== storedRes) {
+    writeStoredQuality(QUALITY_STORAGE.resolution, res);
+    qualityMigrationNotice = `Qualidade ajustada pra ${res} (o valor salvo ${storedRes} não é mais usado). `
+      + 'Pra mudar, abra o botão de qualidade.';
+  }
   let rawFps = Number(readStoredQuality(QUALITY_STORAGE.fps));
   if (rawFps > 60) rawFps = 60;
-  let bit = readStoredQuality(QUALITY_STORAGE.bitrate);
+  const storedBit = readStoredQuality(QUALITY_STORAGE.bitrate);
+  let bit = storedBit;
   if (bitMap[bit]) bit = bitMap[bit];
+  if (storedBit && bit !== storedBit) {
+    writeStoredQuality(QUALITY_STORAGE.bitrate, bit);
+    qualityMigrationNotice += `${qualityMigrationNotice ? ' ' : ''}Bitrate ajustado pra Automático `
+      + `(o valor salvo ${storedBit} não é mais usado).`;
+  }
   // quem nunca mexeu no bitrate na mão vira Automático (antes o acoplado
   // gravava um valor fixo e parecia manual pra sempre)
   if (readStoredQuality(QUALITY_STORAGE.bitrateManual) !== '1') bit = 'auto';
@@ -1107,7 +1131,20 @@ function createTileElement(peerId, media) {
   spinner.className = 'spinner sm';
   const text = document.createElement('span');
   text.textContent = peerId === state.selfId ? 'Preparando transmissão…' : 'Conectando transmissão…';
-  placeholder.append(spinner, text);
+  // tela9: botão Parar dentro do placeholder do tile próprio de tela
+  // (preview oculto — sem vídeo, o Parar precisa estar no tile)
+  const stopBtn = document.createElement('button');
+  stopBtn.type = 'button';
+  stopBtn.className = 'tile-stop-btn';
+  stopBtn.textContent = 'Parar transmissão';
+  stopBtn.hidden = true;
+  stopBtn.style.cssText = 'min-height:40px;padding:6px 16px;border-radius:9px;border:1px solid rgba(168,85,247,.6);'
+    + 'background:rgba(88,28,135,.55);color:#f3e8ff;font-weight:700;cursor:pointer';
+  stopBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (peerId === state.selfId) stopLocal(media);
+  });
+  placeholder.append(spinner, text, stopBtn);
 
   const label = document.createElement('div');
   label.className = 'tile-label';
@@ -1136,10 +1173,10 @@ function createTileElement(peerId, media) {
   });
 
   root.append(video, placeholder, label, fsBtn);
-  return { root, video, placeholder, placeholderText: text, nameEl, kindEl, statsEl, fsBtn };
+  return { root, video, placeholder, placeholderText: text, spinner, stopBtn, nameEl, kindEl, statsEl, fsBtn };
 }
 
-function ensureTile(peerId, media, stream = null) {
+function ensureTile(peerId, media, stream = null, opts = {}) {
   const key = tileKey(peerId, media);
   let tile = tiles.get(key);
   if (!tile) {
@@ -1172,6 +1209,31 @@ function ensureTile(peerId, media, stream = null) {
       tile.root.addEventListener('click', () => showTileDiag(tile));
     }
   }
+  if (opts.hideOwnPreview) {
+    // tela9 — GARANTIA anti-recursão: tile próprio de tela monitor/janela
+    // (ou superfície desconhecida) NÃO recebe srcObject e o <video> fica
+    // display:none: nada decodifica/renderiza a própria tela dentro dela
+    // mesma (era a recursão que derreteu o PC no incidente). Só o
+    // placeholder estático + pílula de stats + Parar. Sem fullscreen.
+    tile.ownPreviewHidden = true;
+    tile.hasFrame = false;
+    try { tile.video.pause(); } catch { /* ignore */ }
+    tile.video.srcObject = null;
+    tile.video.style.display = 'none';
+    tile.placeholder.hidden = false;
+    tile.spinner.hidden = true;
+    tile.placeholderText.textContent = 'Você está transmitindo — preview oculto pra não travar o PC';
+    tile.stopBtn.hidden = false;
+    tile.fsBtn.hidden = true;
+    renderTileLabels();
+    updateStageVisibility();
+    return tile;
+  }
+  tile.ownPreviewHidden = false;
+  tile.video.style.display = '';
+  tile.spinner.hidden = false;
+  tile.stopBtn.hidden = true;
+  tile.fsBtn.hidden = false;
   if (stream && tile.video.srcObject !== stream) {
     tile.video.srcObject = stream;
     tile.hasFrame = tile.video.videoWidth > 0;
@@ -1389,6 +1451,22 @@ function ensureOwnTile(kind) {
   const stream = local[kind]?.stream;
   if (!stream) return;
   if (kind !== 'screen' && kind !== 'camera') return;
+  if (kind === 'screen') {
+    // displaySurface é a peça central (pesquisa tela9): só 'browser'
+    // (outra aba) ganha preview ao vivo. 'monitor', 'window' e
+    // desconhecido/ausente = placeholder sem vídeo — capturar o monitor
+    // mostrando a própria página é recursão + loop de carga de GPU.
+    const track = stream.getVideoTracks()[0];
+    let surface = local.screen.surface;
+    if (!surface && track && typeof track.getSettings === 'function') {
+      try { surface = track.getSettings().displaySurface || null; } catch { /* ignore */ }
+      local.screen.surface = surface;
+    }
+    if (surface !== 'browser') {
+      ensureTile(state.selfId, kind, null, { hideOwnPreview: true });
+      return;
+    }
+  }
   ensureTile(state.selfId, kind, stream);
 }
 
@@ -2100,7 +2178,13 @@ async function handleSignal(from, data) {
 /* ------------------------------------------------------------------ */
 
 function resolutionSpec(value) {
-  return RESOLUTION_OPTIONS.find((o) => o.value === value) || RESOLUTION_OPTIONS[RESOLUTION_OPTIONS.length - 1];
+  // tela9: desconhecido = 1080p seguro, NUNCA a última opção (1440p)
+  return RESOLUTION_OPTIONS.find((o) => o.value === value)
+    || RESOLUTION_OPTIONS.find((o) => o.value === DEFAULT_QUALITY.resolution);
+}
+function targetWidthForHeight(height) {
+  const spec = RESOLUTION_OPTIONS.find((o) => o.height === height);
+  return spec ? spec.width : Math.round(height * 16 / 9);
 }
 
 function bitrateSpec(value) {
@@ -2178,33 +2262,62 @@ function applyContentHint(kind) {
   }
 }
 
-function captureConstraints(soft = false) {
+// tela9: teto DURO de captura do preset — width/height {ideal, max} e
+// frameRate {ideal, max}. Escolheu 1080p = captura ≤1920×1080 (antes só
+// ideal: monitor 1440p capturava 1440p mesmo com preset 1080p).
+// level 0 = duro; 1 = mantém max de tamanho, afrouxa fps; 2 = só ideal
+// (fallback macio — mesmo aí o scaleResolutionDownBy garante o encode
+// ≤ preset, e a pílula mostra a captura real).
+function captureConstraints(level = 0, kind = 'screen') {
   const spec = resolutionSpec(quality.resolution);
-  return {
-    width: { ideal: spec.width },
-    height: { ideal: spec.height },
-    // "ideal" deixa o navegador entregar o mais perto que a tela/câmera conseguir;
-    // o teto duro só é pedido no primeiro intento (com fallback macio se recusarem).
-    frameRate: soft ? { ideal: effectiveFps() } : { ideal: effectiveFps(), max: effectiveFps() }
+  const fps = effectiveFps();
+  const size = level >= 2
+    ? { width: { ideal: spec.width }, height: { ideal: spec.height } }
+    : { width: { ideal: spec.width, max: spec.width }, height: { ideal: spec.height, max: spec.height } };
+  const constraints = {
+    ...size,
+    frameRate: level >= 1 ? { ideal: fps } : { ideal: fps, max: fps }
   };
+  if (kind === 'screen' && level < 2) constraints.cursor = 'always';
+  return constraints;
 }
 
 async function captureScreenStream() {
-  try {
-    return await navigator.mediaDevices.getDisplayMedia({ video: captureConstraints(), audio: true });
-  } catch (err) {
-    if (!err || (err.name !== 'OverconstrainedError' && err.name !== 'TypeError')) throw err;
-    return navigator.mediaDevices.getDisplayMedia({ video: captureConstraints(true), audio: true });
+  // selfBrowserSurface:'exclude' tira ESTA aba do seletor (não salva
+  // monitor — quem salva é o placeholder sem preview); surfaceSwitching
+  // 'exclude' impede trocar de superfície no meio sem passar pelo
+  // displaySurface de novo. Fallbacks só em Overconstrained/TypeError:
+  // NotAllowedError = usuário cancelou o seletor, NUNCA reabrir.
+  const attempts = [
+    { video: captureConstraints(0, 'screen'), audio: true, selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude' },
+    { video: captureConstraints(1, 'screen'), audio: true, selfBrowserSurface: 'exclude' },
+    { video: captureConstraints(2, 'screen'), audio: true }
+  ];
+  let lastErr = null;
+  for (const opts of attempts) {
+    try {
+      return await navigator.mediaDevices.getDisplayMedia(opts);
+    } catch (err) {
+      if (!err || (err.name !== 'OverconstrainedError' && err.name !== 'TypeError')) throw err;
+      console.warn('[cosmic live] getDisplayMedia recusou constraints, afrouxando', err.name);
+      lastErr = err;
+    }
   }
+  throw lastErr;
 }
 
 async function captureCameraStream(facingMode) {
   const facing = facingMode ? { facingMode: { ideal: facingMode } } : {};
   try {
-    return await navigator.mediaDevices.getUserMedia({ video: { ...captureConstraints(), ...facing }, audio: false });
+    return await navigator.mediaDevices.getUserMedia({ video: { ...captureConstraints(0, 'camera'), ...facing }, audio: false });
   } catch (err) {
-    if (!err || err.name !== 'OverconstrainedError') throw err;
-    return navigator.mediaDevices.getUserMedia({ video: { ...captureConstraints(true), ...facing }, audio: false });
+    if (!err || (err.name !== 'OverconstrainedError' && err.name !== 'TypeError')) throw err;
+    try {
+      return await navigator.mediaDevices.getUserMedia({ video: { ...captureConstraints(1, 'camera'), ...facing }, audio: false });
+    } catch (err2) {
+      if (!err2 || (err2.name !== 'OverconstrainedError' && err2.name !== 'TypeError')) throw err2;
+      return navigator.mediaDevices.getUserMedia({ video: { ...captureConstraints(2, 'camera'), ...facing }, audio: false });
+    }
   }
 }
 
@@ -2225,14 +2338,111 @@ function smartCapForTile(height) {
   return null;
 }
 
+/* Freio automático de CPU (tela9): se o encoder disser
+   qualityLimitationReason='cpu' em 3 amostras seguidas (~6s) ou o tempo
+   médio de encode passar do orçamento do frame, desce um degrau
+   (1440→1080→720→720p15) via setParameters — sem renegociar, sem subir
+   de volta na mesma sessão de compartilhamento. Trocar o preset na mão
+   reseta o freio (a escolha manual vale na hora, como na tela8). */
+const cpuBrake = { level: 0, streak: 0, cooldownUntil: 0, prevEncode: new Map() };
+function brakeSteps() {
+  const chosen = resolutionSpec(quality.resolution);
+  const steps = [{ height: chosen.height, fps: effectiveFps() }];
+  for (const h of [1080, 720]) {
+    if (h < chosen.height) steps.push({ height: h, fps: Math.min(effectiveFps(), 30) });
+  }
+  steps.push({ height: Math.min(chosen.height, 720), fps: 15 });
+  return steps.filter((st, i) => i === 0
+    || st.height !== steps[i - 1].height || st.fps !== steps[i - 1].fps);
+}
+function brakeCap() {
+  if (!cpuBrake.level) return null;
+  const steps = brakeSteps();
+  return steps[Math.min(cpuBrake.level, steps.length - 1)];
+}
+function brakeLabel() {
+  const cap = brakeCap();
+  if (!cap) return '';
+  return `${cap.height}p${cap.fps < 30 ? cap.fps : ''}`;
+}
+function resetCpuBrake() {
+  cpuBrake.level = 0;
+  cpuBrake.streak = 0;
+  cpuBrake.cooldownUntil = 0;
+  cpuBrake.prevEncode.clear();
+}
+async function sampleCpuBrake() {
+  if (!local.screen.active) return;
+  const now = Date.now();
+  let achou = false;
+  let cpuLimited = false;
+  let maxAvgEncodeMs = 0;
+  for (const c of outConns.values()) {
+    if (c.media !== 'screen') continue;
+    let stats;
+    try { stats = await c.pc.getStats(); } catch { continue; }
+    stats.forEach((r) => {
+      if (r.type !== 'outbound-rtp' || r.kind !== 'video') return;
+      achou = true;
+      if (r.qualityLimitationReason === 'cpu') cpuLimited = true;
+      const prev = cpuBrake.prevEncode.get(c.peerId);
+      cpuBrake.prevEncode.set(c.peerId, {
+        totalEncodeTime: r.totalEncodeTime || 0, framesEncoded: r.framesEncoded || 0
+      });
+      if (prev && r.framesEncoded > prev.framesEncoded + 9
+          && typeof r.totalEncodeTime === 'number') {
+        const avgMs = ((r.totalEncodeTime - prev.totalEncodeTime)
+          / (r.framesEncoded - prev.framesEncoded)) * 1000;
+        if (avgMs > maxAvgEncodeMs) maxAvgEncodeMs = avgMs;
+      }
+    });
+  }
+  if (!achou) return;
+  if (now < cpuBrake.cooldownUntil) { cpuBrake.streak = 0; return; }
+  // encode comendo >120% do orçamento do frame = não sustenta o fps
+  const encodeBudgetMs = (1000 / Math.max(1, effectiveFps())) * 1.2;
+  const overloaded = cpuLimited || maxAvgEncodeMs > encodeBudgetMs;
+  cpuBrake.streak = overloaded ? cpuBrake.streak + 1 : 0;
+  if (cpuBrake.streak < 3) return;
+  cpuBrake.streak = 0;
+  const steps = brakeSteps();
+  if (cpuBrake.level >= steps.length - 1) {
+    cpuBrake.cooldownUntil = now + 30000; // já no fundo: não spammar
+    return;
+  }
+  cpuBrake.level += 1;
+  cpuBrake.cooldownUntil = now + 15000;
+  console.warn('[cosmic live] freio de CPU: descendo pra', brakeLabel(),
+    cpuLimited ? "(qualityLimitationReason='cpu')" : `(encode médio ${maxAvgEncodeMs.toFixed(1)}ms)`);
+  toast(`PC no limite: baixei a transmissão pra ${brakeLabel()} pra não travar. `
+    + 'Trocar a qualidade na mão volta ao normal.');
+  for (const c of outConns.values()) {
+    if (c.media === 'screen') applyQualityToConn(c);
+  }
+}
+setInterval(() => { sampleCpuBrake().catch((err) => console.warn('[cosmic live] freio CPU', err)); }, 2000);
+
 function effectiveQualityFor(media, peerId) {
   const spec = resolutionSpec(quality.resolution);
-  const base = {
+  let base = {
     height: spec.height,
     fps: effectiveFps(),
     kbps: effectiveBitrateKbps(),
     profile: quality.profile
   };
+  if (media === 'screen') {
+    const cap = brakeCap();
+    if (cap && (cap.height < base.height || cap.fps < base.fps)) {
+      const height = Math.min(base.height, cap.height);
+      const fps = Math.min(base.fps, cap.fps);
+      const resValue = (RESOLUTION_OPTIONS.find((o) => o.height === height) || {}).value
+        || quality.resolution;
+      base = {
+        ...base, height, fps,
+        kbps: Math.min(base.kbps, autoBitrateKbps(resValue, fps, base.profile))
+      };
+    }
+  }
   if (!quality.smartQuality || media === 'mic' || !peerId) return base;
   const cap = viewCaps.get(`${peerId}|${media}`);
   if (!cap) return base;
@@ -2270,24 +2480,37 @@ function applyTrackQuality(kind) {
       if (seq !== q.seq || track.readyState !== 'live') return; // só o último vale
       let base = {};
       try { base = track.getConstraints ? track.getConstraints() || {} : {}; } catch { /* ignore */ }
-      const attempt = (frameRate) => track.applyConstraints({
+      // tela9: mesmo teto duro da captura (ideal+max de tamanho e fps),
+      // afrouxando em degraus só se o navegador recusar
+      const attempt = (level) => track.applyConstraints({
         ...base,
-        width: { ideal: spec.width },
-        height: { ideal: spec.height },
-        frameRate
+        ...(level >= 2
+          ? { width: { ideal: spec.width }, height: { ideal: spec.height } }
+          : { width: { ideal: spec.width, max: spec.width }, height: { ideal: spec.height, max: spec.height } }),
+        frameRate: level >= 1 ? { ideal: fps } : { ideal: fps, max: fps }
       });
       try {
-        await attempt({ ideal: fps, max: fps });
+        await attempt(0);
       } catch (err) {
         console.warn('[cosmic live] applyConstraints duro recusado', kind, sig, err);
-        try { await attempt({ ideal: fps }); } catch (err2) {
-          console.warn('[cosmic live] applyConstraints recusado', kind, sig, err2);
-          if (q.sig === sig) q.sig = '';
-          return;
+        try { await attempt(1); } catch (err2) {
+          console.warn('[cosmic live] applyConstraints médio recusado', kind, sig, err2);
+          try { await attempt(2); } catch (err3) {
+            console.warn('[cosmic live] applyConstraints recusado', kind, sig, err3);
+            if (q.sig === sig) q.sig = '';
+            return;
+          }
         }
       }
       let settings = {};
       try { settings = track.getSettings ? track.getSettings() : {}; } catch { /* ignore */ }
+      if ((settings.height && settings.height > spec.height + 2)
+          || (settings.width && settings.width > spec.width + 2)) {
+        // navegador ignorou o max: captura acima do preset, mas o encode
+        // continua ≤ preset pelo scaleResolutionDownBy (applyQualityToConn)
+        console.warn('[cosmic live] captura ACIMA do preset (max ignorado)', kind,
+          `${settings.width}x${settings.height}@${settings.frameRate || '?'}`, 'preset', sig);
+      }
       if (settings.height && Math.abs(settings.height - spec.height) > 2
           && settings.height < spec.height) {
         // fonte menor que o preset (tela 1080p com preset 2K): normal,
@@ -2362,8 +2585,26 @@ function applyQualityToConn(conn) {
     try {
       settings = track.getSettings ? track.getSettings() : {};
     } catch { /* ignore */ }
-    const srcHeight = Number(settings.height) || resolutionSpec(quality.resolution).height;
-    const scale = Math.round(Math.min(8, Math.max(1, srcHeight / eff.height)) * 100) / 100;
+    // tela9: scale SEMPRE da fonte real (largura E altura — ultrawide
+    // 3440×1440 com preset 1080p precisa descer pela largura também).
+    // Sem settings: usa o teto das capabilities; sem nada, assume fonte
+    // grande (1440p) — nunca o caminho antigo scale=1 codificando acima
+    // do preset escolhido.
+    let srcHeight = Number(settings.height) || 0;
+    let srcWidth = Number(settings.width) || 0;
+    if (!srcHeight || !srcWidth) {
+      try {
+        const caps = typeof track.getCapabilities === 'function' ? track.getCapabilities() : null;
+        if (!srcHeight) srcHeight = Number(caps?.height?.max) || 0;
+        if (!srcWidth) srcWidth = Number(caps?.width?.max) || 0;
+      } catch { /* ignore */ }
+    }
+    if (!srcHeight) srcHeight = Math.max(eff.height, 1440);
+    if (!srcWidth) srcWidth = Math.round(srcHeight * 16 / 9);
+    // ceil (não round): 1440/1080=1,3333 arredondado pra 1,33 codificava
+    // 1925×1083 — acima do preset escolhido. ceil garante ≤ preset.
+    const scale = Math.ceil(Math.min(8, Math.max(1,
+      srcHeight / eff.height, srcWidth / targetWidthForHeight(eff.height))) * 10000) / 10000;
     const hint = hintFor(eff.profile, conn.media);
     if (track.contentHint !== hint) {
       try { track.contentHint = hint; } catch (err) {
@@ -2427,6 +2668,8 @@ function setQuality(patch) {
     syncQualityUi();
     return;
   }
+  // tela9: troca manual de preset vale na hora e reseta o freio de CPU
+  if (patch.resolution || patch.fps || patch.profile || patch.bitrate) resetCpuBrake();
   persistQuality();
   if (relayChanged) {
     restartAllConnections();
@@ -2568,7 +2811,9 @@ function syncQualityUi() {
     ? `~${(kbps / 1000).toFixed(1).replace('.', ',').replace(',0', '')} Mbps`
     : `~${kbps} kbps`;
   const autoLabel = quality.bitrate === 'auto' ? ' (automático)' : '';
-  $('quality-summary').textContent = `${spec.label} · ${effectiveFps()} fps · ${bitLabel}${autoLabel} — do que você transmite`;
+  const capNote = quality.resolution === '1440p' && quality.fps > 30
+    ? ` (você escolheu ${quality.fps}fps; em 2K o teto é 30fps por segurança)` : '';
+  $('quality-summary').textContent = `${spec.label} · ${effectiveFps()} fps · ${bitLabel}${autoLabel}${capNote} — do que você transmite`;
   $('btn-quality').title = `Qualidade do que você transmite — ${spec.label} · ${effectiveFps()} fps · ${bitLabel}${autoLabel}`;
 }
 
@@ -2649,6 +2894,10 @@ function initQualityUi() {
   });
 
   syncQualityUi();
+  if (qualityMigrationNotice) {
+    toast(qualityMigrationNotice);
+    qualityMigrationNotice = '';
+  }
 }
 
 /* ------------------------------------------------------------------ */
@@ -2656,6 +2905,8 @@ function initQualityUi() {
 /* ------------------------------------------------------------------ */
 
 function syncControlButtons() {
+  // tela9: cosmic-fx pausa o canvas de estrelas enquanto compartilha
+  document.body.classList.toggle('is-sharing', Boolean(local.screen.active || local.camera.active));
   $('btn-screen').setAttribute('aria-pressed', local.screen.active ? 'true' : 'false');
   $('btn-camera').setAttribute('aria-pressed', local.camera.active ? 'true' : 'false');
   $('btn-mic').setAttribute('aria-pressed', local.mic.active ? 'true' : 'false');
@@ -2690,6 +2941,13 @@ async function toggleScreen() {
     const stream = await captureScreenStream();
     local.screen.stream = stream;
     local.screen.active = true;
+    resetCpuBrake();
+    const [capturedTrack] = stream.getVideoTracks();
+    try {
+      local.screen.surface = capturedTrack?.getSettings?.().displaySurface || null;
+    } catch { local.screen.surface = null; }
+    console.info('[cosmic live] captura de tela', local.screen.surface || 'superfície desconhecida',
+      capturedTrack?.getSettings?.());
     applyContentHint('screen');
     await Promise.race([applyTrackQuality('screen'), new Promise((r) => setTimeout(r, 800))]);
 
@@ -2807,6 +3065,7 @@ async function stopLocal(kind) {
   const item = local[kind];
   if (!item.active) return;
   item.active = false;
+  if (kind === 'screen') { resetCpuBrake(); local.screen.surface = null; }
 
   closeOutgoingByMedia(kind);
   if (kind === 'screen' || kind === 'camera') removeOwnTile(kind);
@@ -2825,6 +3084,8 @@ async function stopLocal(kind) {
 }
 
 function stopAllLocal() {
+  resetCpuBrake();
+  local.screen.surface = null;
   for (const kind of ['screen', 'camera', 'mic']) {
     const item = local[kind];
     if (!item) continue;
@@ -3249,15 +3510,31 @@ setInterval(async () => {
   for (const tile of tiles.values()) {
     if (!tile.statsEl) continue;
     if (tile.peerId === state.selfId) {
-      // host: o que EU estou entregando
+      // host (tela9): escolhido E real — captura (track settings),
+      // encode (outbound frameWidth/Height/fps), encoder e limite.
+      // Antes a pílula mostrava só o preset: no incidente dizia 2K/12Mbps
+      // enquanto enviava 0,1 Mbps a 680×384.
       if (!local[tile.media]?.active) { tile.statsEl.textContent = ''; continue; }
       const spec = resolutionSpec(quality.resolution);
       const kbps = effectiveBitrateKbps();
       const teto = kbps >= 1000
         ? `${(kbps / 1000).toFixed(1).replace('.', ',').replace(',0', '')} Mbps`
         : `${kbps} kbps`;
+      let captura = '';
+      const track = local[tile.media]?.stream?.getVideoTracks?.()[0];
+      if (track && typeof track.getSettings === 'function') {
+        try {
+          const st = track.getSettings();
+          if (st.width && st.height) {
+            captura = ` · captura ${st.width}×${st.height}`
+              + `${st.frameRate ? `@${Math.round(st.frameRate)}` : ''}`
+              + `${st.displaySurface ? ` (${st.displaySurface})` : ''}`;
+          }
+        } catch { /* ignore */ }
+      }
       let enviando = '';
       let qlr = '';
+      let encoder = '';
       let bytes = 0;
       let achou = false;
       for (const c of outConns.values()) {
@@ -3268,6 +3545,15 @@ setInterval(async () => {
             if (r.type === 'outbound-rtp' && r.kind === 'video') {
               bytes += r.bytesSent || 0;
               achou = true;
+              if (r.frameWidth && r.frameHeight) {
+                enviando = ` · enviando ${r.frameWidth}×${r.frameHeight}`
+                  + `${r.framesPerSecond ? ` ${Math.round(r.framesPerSecond)}fps` : ''}`;
+              }
+              if (r.encoderImplementation) {
+                encoder = ` · enc ${String(r.encoderImplementation).slice(0, 28)}`
+                  + `${typeof r.powerEfficientEncoder === 'boolean'
+                    ? (r.powerEfficientEncoder ? ' (HW)' : ' (SW)') : ''}`;
+              }
               if (r.qualityLimitationReason && r.qualityLimitationReason !== 'none') {
                 qlr = QLR_LABEL[r.qualityLimitationReason] || `limite: ${r.qualityLimitationReason}`;
               }
@@ -3277,12 +3563,17 @@ setInterval(async () => {
           console.warn('[cosmic live] pill host getStats', err);
         }
       }
+      let mbpsLabel = '';
       if (achou) {
         const mbps = tileStatsMbps(tile, bytes);
-        if (mbps) enviando = ` · enviando ${mbps} Mbps`;
+        if (mbps) mbpsLabel = ` ${mbps} Mbps`;
+      } else {
+        enviando = ' · aguardando convidado';
       }
-      tile.statsEl.textContent = `${spec.label} · ${PROFILE_LABEL[quality.profile] || quality.profile}`
-        + ` · teto ${teto}${enviando}${qlr ? ` · ${qlr}` : ''}`;
+      const freio = tile.media === 'screen' && brakeLabel() ? ` · freio CPU: ${brakeLabel()}` : '';
+      tile.statsEl.textContent = `escolhido ${spec.label} ${effectiveFps()}fps${captura}`
+        + `${enviando}${mbpsLabel} · teto ${teto} · ${PROFILE_LABEL[quality.profile] || quality.profile}`
+        + `${encoder}${qlr ? ` · ${qlr}` : ''}${freio}`;
       continue;
     }
     if (!tile.hasFrame || tile.video.videoWidth === 0) { tile.statsEl.textContent = ''; continue; }

@@ -16,5 +16,5 @@ e um card novo no `index.html` principal.
 - Sem esses dois, o card quebra filtro/busca.
 
 ## Publicação
-GitHub Pages no repo `goenji123.github.io` (público, raiz do repo).
-Enquanto o repo não existir, o site roda local: `python3 -m http.server --directory .`
+GitHub Pages no repo `goenji123/Cosmic.Code` (público, raiz do repo):
+https://goenji123.github.io/Cosmic.Code/
