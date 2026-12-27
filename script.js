@@ -70,6 +70,7 @@
 
   var toast = document.getElementById('toast'), toastTimer = null;
   function avisa(msg) {
+    if (temGsap) gsap.killTweensOf(toast);
     document.getElementById('toasttexto').textContent = msg; toast.hidden = false;
     if (animOn() && temGsap) gsap.fromTo(toast, { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .3, ease: 'power2.out' });
     else if (animOn()) toast.animate(
@@ -93,11 +94,14 @@
   // guardados reais + contador na nav
   var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
   var guardados = new Set();
-  try { guardados = new Set(JSON.parse(localStorage.getItem('cosmic-guardados') || '[]')); } catch (e) {}
+  try { var _g = JSON.parse(localStorage.getItem('cosmic-guardados') || '[]');
+    var _apps = cards.map(function (c) { return c.dataset.app; });
+    guardados = new Set(Array.isArray(_g) ? _g.filter(function (id) { return _apps.indexOf(id) >= 0; }) : []); } catch (e) {}
   function pintaGuardados() {
     cards.forEach(function (card) {
       var btn = card.querySelector('.save');
-      if (btn) btn.classList.toggle('on', guardados.has(card.dataset.app));
+      if (btn) { var _on = guardados.has(card.dataset.app); btn.classList.toggle('on', _on);
+        btn.setAttribute('aria-pressed', String(_on)); }
     });
     var nc = document.getElementById('navcount');
     nc.hidden = guardados.size === 0; nc.textContent = String(guardados.size);
@@ -171,7 +175,8 @@
   function marcaNav(nome) {
     document.querySelectorAll('[data-nav]').forEach(function (a) {
       if (a.closest('aside nav') || a.closest('.bottomnav'))
-        a.classList.toggle('on', a.dataset.nav === nome);
+        var _on = a.dataset.nav === nome; a.classList.toggle('on', _on);
+        if (_on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     });
     posicionaPill(true);
   }
@@ -224,11 +229,15 @@
       vaiPara(a.dataset.nav);
     });
   });
+  function resetaFiltro() { filtroApps = 'todos';
+    document.querySelectorAll('#apptabs button[data-filtro]').forEach(function (b) {
+      var on = b.dataset.filtro === 'todos'; b.classList.toggle('on', on);
+      b.setAttribute('aria-selected', String(on)); }); }
   document.getElementById('vertudo').addEventListener('click', function () {
-    busca.value = ''; vaiPara('apps');
+    busca.value = ''; resetaFiltro(); vaiPara('apps');
   });
   busca.addEventListener('input', function () {
-    if (busca.value.trim() && view !== 'apps' && view !== 'guardados') vaiPara('apps');
+    if (busca.value.trim()) { resetaFiltro(); if (view !== 'apps' && view !== 'guardados') vaiPara('apps'); }
     aplicaCards();
   });
   cards.forEach(function (card) {
@@ -264,9 +273,9 @@
 
   // hero: dots + thumbs trocam destaque com transicao
   var slides = [
-    { art: 'live', eyebrow: 'TRANSMITA SUA TELA', title: '<span class="cromo">COSMIC <em>LIVE</em></span>', href: 'cosmic-live/', cta: 'Abrir agora', pos: '82% 50%' },
-    { art: 'mic', eyebrow: 'CELULAR VIRA MICROFONE', title: 'COSMIC <em>MIC</em>', soon: 'Cosmic Mic', cta: 'Em breve', pos: '50% 62%' },
-    { art: 'lua', eyebrow: 'EM CONSTRUÇÃO', title: 'ESPAÇO <em>LIVRE</em>', soon: 'Espaço livre', cta: 'Em breve', pos: '50% 40%' }
+    { art: 'live', eyebrow: 'TRANSMITA SUA TELA', title: '<span class="cromo">COSMIC <em>LIVE</em></span>', href: 'cosmic-live/', cta: 'Abrir agora', pos: '82% 50%', chips: ['Tela ao vivo', 'Sala com código'], pill: 'grátis · direto do navegador', alt: 'Ícone do Cosmic Live' },
+    { art: 'mic', eyebrow: 'CELULAR VIRA MICROFONE', title: 'COSMIC <em>MIC</em>', soon: 'Cosmic Mic', cta: 'Em breve', pos: '50% 62%', chips: ['Celular vira mic', 'Sem fio'], pill: 'em breve', alt: 'Arte do Cosmic Mic' },
+    { art: 'lua', eyebrow: 'EM CONSTRUÇÃO', title: 'ESPAÇO <em>LIVRE</em>', soon: 'Espaço livre', cta: 'Em breve', pos: '50% 40%', chips: ['Em construção', 'Novidade'], pill: 'em breve', alt: 'Arte do Espaço livre' }
   ];
   var slideAtual = 0;
   function vaiSlide(i) {
@@ -278,7 +287,11 @@
     });
     function troca() {
       var img = hero.querySelector('img');
-      img.src = window.COSMIC_ART[slide.art]; img.style.objectPosition = slide.pos; hero.classList.toggle('live', i === 0);
+      var _src = window.COSMIC_ART && window.COSMIC_ART[slide.art];
+      if (_src) img.src = _src; img.alt = slide.alt || '';
+      img.style.objectPosition = slide.pos; hero.classList.toggle('live', i === 0);
+      hero.querySelectorAll('.chips span').forEach(function (c, j) { c.textContent = slide.chips[j] || ''; });
+      hero.querySelector('.herofoot .pill').textContent = slide.pill;
       hero.querySelector('.herotitle').innerHTML = '<small>' + slide.eyebrow + '</small>' + slide.title;
       var cta = document.getElementById('herocta');
       cta.firstChild.textContent = slide.cta + ' ';
@@ -304,12 +317,12 @@
   });
 
   // modal Configuracoes / Ajuda
-  var backdrop = document.getElementById('backdrop');
+  var backdrop = document.getElementById('backdrop'), focoAntes = null;
   function abreModal(qual) {
     document.getElementById('modaltitle').textContent = qual === 'ajuda' ? 'Ajuda' : 'Configurações';
     document.getElementById('modalconfig').hidden = qual === 'ajuda';
     document.getElementById('modalajuda').hidden = qual !== 'ajuda';
-    backdrop.hidden = false;
+    focoAntes = document.activeElement; backdrop.hidden = false;
     if (animOn() && temGsap) {
       gsap.fromTo(backdrop, { autoAlpha: 0 }, { autoAlpha: 1, duration: .25 });
       gsap.fromTo('.modal', { y: 26, scale: .96, autoAlpha: 0 },
@@ -327,6 +340,7 @@
       backdrop.hidden = true; gsap.set(backdrop, { clearProps: 'opacity,visibility' });
     } });
     else backdrop.hidden = true;
+    if (focoAntes && focoAntes.focus) focoAntes.focus();
   }
   ['btnconfig', 'btnconfig3'].forEach(function (id) {
     var b = document.getElementById(id);
@@ -335,7 +349,18 @@
   document.getElementById('btnajuda').addEventListener('click', function () { abreModal('ajuda'); });
   document.getElementById('modalclose').addEventListener('click', fechaModal);
   backdrop.addEventListener('click', function (ev) { if (ev.target === backdrop) fechaModal(); });
-  addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !backdrop.hidden) fechaModal(); });
+  addEventListener('keydown', function (ev) {
+    if (backdrop.hidden) return;
+    if (ev.key === 'Escape') fechaModal();
+    if (ev.key === 'Tab') {
+      var f = backdrop.querySelectorAll('button:not([disabled]),input:not([disabled]),a[href]');
+      var vis = Array.prototype.filter.call(f, function (el) { return el.offsetParent !== null; });
+      if (!vis.length) return;
+      var primeiro = vis[0], ultimo = vis[vis.length - 1];
+      if (ev.shiftKey && document.activeElement === primeiro) { ev.preventDefault(); ultimo.focus(); }
+      else if (!ev.shiftKey && document.activeElement === ultimo) { ev.preventDefault(); primeiro.focus(); }
+    }
+  });
 
   var cfgAnim = document.getElementById('cfganim'), cfgStars = document.getElementById('cfgstars');
   var rapAnim = document.getElementById('rapidoanim'), rapStars = document.getElementById('rapidostars');
@@ -349,9 +374,11 @@
     starsOn = cfg.anim;
     if (!cfg.anim && typeof window.gsap !== 'undefined') {
       gsap.globalTimeline.getChildren().forEach(function (t) { if (t !== gsap.globalTimeline) t.kill(); });
-      gsap.set('#view,.hero,.card,.modal,#toast,.popover,.nada', { clearProps: 'all' });
+      gsap.set('#view,.hero,.card,.modal,#toast,.popover,.nada', { clearProps: 'transform,opacity,visibility' });
+      trocando = false; montaView(view);
       draw(1200);
     }
+    if (cfg.anim && temGsap) gsap.to('.hero img', { scale: 1.06, duration: 8, ease: 'sine.inOut', yoyo: true, repeat: -1 });
     avisa(cfg.anim ? 'Animações ligadas.' : 'Animações desligadas.');
   }
   cfgAnim.addEventListener('change', function () { mudaAnim(cfgAnim.checked); });
@@ -386,13 +413,16 @@
       el.addEventListener('mouseenter', function () {
         if (!animOn()) return;
         gsap.to(el, { y: -5, duration: .28, ease: 'power2.out',
-          boxShadow: '0 14px 34px rgba(0,0,0,.5),0 0 0 1.5px rgba(142,78,198,.75)' });
+          boxShadow: el.classList.contains('wide')
+            ? 'inset 0 0 0 1.5px rgba(190,225,255,.85),0 14px 34px rgba(0,10,40,.55)'
+            : '0 14px 34px rgba(0,0,0,.5),0 0 0 1.5px rgba(142,78,198,.75)' });
       });
       el.addEventListener('mouseleave', function () {
-        gsap.to(el, { y: 0, duration: .32, ease: 'power2.out', boxShadow: 'none' });
+        gsap.to(el, { y: 0, duration: .32, ease: 'power2.out', clearProps: 'boxShadow' });
       });
       el.addEventListener('pointerdown', function () { if (animOn()) gsap.to(el, { scale: .985, duration: .12 }); });
       el.addEventListener('pointerup', function () { gsap.to(el, { scale: 1, duration: .2 }); });
+      el.addEventListener('pointercancel', function () { gsap.to(el, { scale: 1, y: 0, duration: .2, clearProps: 'boxShadow' }); });
     });
     if (freeze !== null && animOn()) {
       tl.pause(); tl.seek(Math.min(+freeze, tl.duration()));
@@ -461,6 +491,7 @@
   document.addEventListener('click', function () { fechaPops(null); });
   addEventListener('keydown', function (ev) { if (ev.key === 'Escape') fechaPops(null); });
   addEventListener('resize', function () { fechaPops(null); });
+  addEventListener('scroll', function () { fechaPops(null); }, true);
 
   document.getElementById('perfilguardados').addEventListener('click', function () {
     fechaPops(null); busca.value = ''; vaiPara('guardados');

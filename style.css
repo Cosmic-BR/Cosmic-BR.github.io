@@ -471,3 +471,25 @@ border:1px solid rgba(142,78,198,.4);display:grid;place-items:center;margin-bott
   radial-gradient(1.4px 1.4px at 330px 322px,#fff,transparent 70%);
  background-size:340px 340px;animation:ceupassa12 24s linear infinite}
 @keyframes ceupassa12{from{background-position:0 0}to{background-position:-340px 340px}}
+
+/* home13: correcoes da auditoria (bugs cacados, Goenji autorizou) */
+.toast{pointer-events:none}
+main{overflow-y:auto;scrollbar-width:thin}
+aside{overflow-y:auto;scrollbar-width:thin}
+input:focus-visible+.switch{outline:2px solid var(--pur2);outline-offset:3px}
+.dots button{position:relative}
+.dots button::after{content:"";position:absolute;inset:-12px -6px}
+.popover{width:min(280px,calc(100vw - 24px))}
+@media (max-width:1024px){
+ .thumbs{display:none}
+ .cards{grid-template-columns:1.6fr 1fr 1fr}
+ .cards .card:nth-child(4){display:none}
+ .cards.solo{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+ .cards.solo .card:nth-child(4){display:block}
+}
+@media (max-width:640px){.search input{font-size:16px}}
+@media (max-width:1024px) and (min-width:641px){
+ .cards{flex:none}.card{height:264px}
+ .card .badge{font-size:9.5px;padding:4px 7px;letter-spacing:.08em}
+ .card .save{width:30px;height:30px}
+}
