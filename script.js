@@ -1,19 +1,24 @@
-// Cosmic Code — homepage v5: artes, estrelas, animacao GSAP original, busca e filtros reais.
+// Cosmic Code — homepage v6: sem card roxo, nav viva, transicao GSAP, config de verdade.
 (function () {
   'use strict';
-  var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var reducedOS = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var q = new URLSearchParams(location.search);
   var freeze = q.get('t');
 
-  // artes embutidas (assets.js)
+  // config persistente (Configuracoes de verdade)
+  var cfg = { anim: true, stars: 55 };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem('cosmic-config') || '{}')); } catch (e) {}
+  function salvaCfg() { try { localStorage.setItem('cosmic-config', JSON.stringify(cfg)); } catch (e) {} }
+  function animOn() { return cfg.anim && !reducedOS && typeof window.gsap !== 'undefined'; }
+
   document.querySelectorAll('img[data-art]').forEach(function (img) {
     var src = window.COSMIC_ART && window.COSMIC_ART[img.dataset.art];
     if (src) img.src = src;
   });
 
-  // estrelas pontuais com deriva lenta e twinkle
+  // estrelas com intensidade configuravel
   var cv = document.getElementById('stars'), cx = cv.getContext('2d');
-  var W, H, stars = [];
+  var W, H, stars = [], starsOn = true;
   function size() {
     W = cv.width = innerWidth; H = cv.height = innerHeight;
     stars = Array.from({ length: 130 }, function () {
@@ -21,9 +26,10 @@
                s: Math.random() * .06 + .015, p: Math.random() * 6.28 };
     });
   }
-  size(); addEventListener('resize', size);
+  size(); addEventListener('resize', function () { size(); posicionaPill(false); });
   function draw(t) {
     cx.clearRect(0, 0, W, H);
+    cv.style.opacity = String(cfg.stars / 100);
     for (var i = 0; i < stars.length; i++) {
       var s = stars[i];
       cx.globalAlpha = .35 + .65 * Math.abs(Math.sin(t / 1400 + s.p));
@@ -33,54 +39,17 @@
     cx.globalAlpha = 1;
   }
   if (freeze !== null) { draw(+freeze * 1000); }
-  else if (reduced) { draw(1200); }
   else {
     (function loop(t) {
-      if (!document.hidden) draw(t);
+      if (!document.hidden && starsOn) draw(t);
       requestAnimationFrame(loop);
     })(0);
   }
 
-  // animacao de verdade: GSAP original (arquivo local no repo)
-  var hasGsap = typeof window.gsap !== 'undefined';
-  if (hasGsap && !reduced) {
-    var tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-    tl.from('aside .anim', { y: 16, autoAlpha: 0, duration: .55, stagger: .05 })
-      .from('main .top', { y: -14, autoAlpha: 0, duration: .5 }, '-=.35')
-      .from('.hero', { y: 26, autoAlpha: 0, scale: .985, duration: .7 }, '-=.3')
-      .from('.side .anim', { x: 26, autoAlpha: 0, duration: .6, stagger: .09 }, '-=.5')
-      .from('.dots,.rowhead', { autoAlpha: 0, duration: .4 }, '-=.35')
-      .from('.card', { y: 30, autoAlpha: 0, duration: .6, stagger: .08 }, '-=.25');
-    // respiro lento da arte do hero
-    gsap.to('.hero img', { scale: 1.045, duration: 9, ease: 'sine.inOut', yoyo: true, repeat: -1 });
-    // hover: eleva + anel roxo (zoom da capa e CSS)
-    document.querySelectorAll('.card,.thumbs button,.hero').forEach(function (el) {
-      el.addEventListener('mouseenter', function () {
-        gsap.to(el, { y: -5, duration: .28, ease: 'power2.out',
-          boxShadow: '0 14px 34px rgba(0,0,0,.5),0 0 0 1.5px rgba(142,78,198,.75)' });
-      });
-      el.addEventListener('mouseleave', function () {
-        gsap.to(el, { y: 0, duration: .32, ease: 'power2.out', boxShadow: 'none' });
-      });
-      el.addEventListener('pointerdown', function () { gsap.to(el, { scale: .985, duration: .12 }); });
-      el.addEventListener('pointerup', function () { gsap.to(el, { scale: 1, duration: .2 }); });
-    });
-    if (freeze !== null) {
-      tl.pause(); tl.seek(Math.min(+freeze, tl.duration()));
-      if (q.get('hover')) {
-        var c = document.querySelector('.card.wide');
-        gsap.set(c, { y: -5, boxShadow: '0 14px 34px rgba(0,0,0,.5),0 0 0 1.5px rgba(142,78,198,.75)' });
-        gsap.set(c.querySelector('img'), { scale: 1.05 });
-      }
-    }
-  }
-
-  // aviso honesto do que ainda nao existe
   var toast = document.getElementById('toast'), toastTimer = null;
   function avisa(msg) {
-    toast.textContent = msg;
-    toast.hidden = false;
-    if (hasGsap && !reduced) gsap.fromTo(toast, { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .3, ease: 'power2.out' });
+    toast.textContent = msg; toast.hidden = false;
+    if (animOn()) gsap.fromTo(toast, { y: 14, autoAlpha: 0 }, { y: 0, autoAlpha: 1, duration: .3, ease: 'power2.out' });
     clearTimeout(toastTimer);
     toastTimer = setTimeout(function () { toast.hidden = true; }, 3200);
   }
@@ -88,7 +57,7 @@
     el.addEventListener('click', function () { avisa(el.dataset.soon + ' — em breve.'); });
   });
 
-  // busca e filtros de verdade (comeco de palavra: "mic" acha Cosmic Mic, nao "amigos")
+  // guardados reais + contador na nav
   var cards = Array.prototype.slice.call(document.querySelectorAll('.card'));
   var guardados = new Set();
   try { guardados = new Set(JSON.parse(localStorage.getItem('cosmic-guardados') || '[]')); } catch (e) {}
@@ -97,96 +66,239 @@
       var btn = card.querySelector('.save');
       if (btn) btn.classList.toggle('on', guardados.has(card.dataset.app));
     });
+    var nc = document.getElementById('navcount');
+    nc.hidden = guardados.size === 0; nc.textContent = String(guardados.size);
+    var cg = document.getElementById('cfgguardados');
+    cg.textContent = guardados.size === 0 ? 'Nenhum app guardado'
+      : guardados.size + (guardados.size === 1 ? ' app guardado' : ' apps guardados');
   }
-  cards.forEach(function (card) {
-    var btn = card.querySelector('.save');
-    if (!btn) return;
-    function alterna(ev) {
-      ev.preventDefault(); ev.stopPropagation();
-      if (guardados.has(card.dataset.app)) guardados.delete(card.dataset.app);
-      else guardados.add(card.dataset.app);
-      try { localStorage.setItem('cosmic-guardados', JSON.stringify(Array.from(guardados))); } catch (e) {}
-      pintaGuardados(); aplica();
-      avisa(guardados.has(card.dataset.app) ? 'Guardado. Acha em Guardados.' : 'Tirado dos guardados.');
-    }
-    btn.addEventListener('click', alterna);
-    btn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') alterna(ev); });
-  });
-  pintaGuardados();
-  var nada = document.getElementById('nada');
-  var busca = document.getElementById('busca');
-  var filtro = 'inicio';
-  function normaliza(s) {
-    return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
-  }
-  function aplica() {
-    var termo = normaliza(busca.value.trim());
-    var visiveis = 0;
+
+  // views + transicao animada (nunca corte seco)
+  var view = 'inicio', trocando = false;
+  var hero = document.getElementById('hero'), dots = document.querySelector('.dots');
+  var rowhead = document.querySelector('.rowhead'), rowtitle = document.getElementById('rowtitle');
+  var cardsBox = document.getElementById('cards'), painel = document.getElementById('amigospanel');
+  var nada = document.getElementById('nada'), busca = document.getElementById('busca');
+  function normaliza(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
+  function aplicaCards() {
+    var termo = normaliza(busca.value.trim()), visiveis = 0;
     cards.forEach(function (card) {
       var ok = true;
-      if (filtro === 'guardados' && !guardados.has(card.dataset.app)) ok = false;
+      if (view === 'guardados' && !guardados.has(card.dataset.app)) ok = false;
       if (ok && termo) {
         var palavras = normaliza(card.dataset.name).split(/\s+/);
         ok = termo.split(/\s+/).every(function (parte) {
           return palavras.some(function (palavra) { return palavra.indexOf(parte) === 0; });
         });
       }
-      card.hidden = !ok;
-      if (ok) visiveis++;
+      card.hidden = !ok; if (ok) visiveis++;
     });
-    nada.hidden = visiveis !== 0;
+    nada.hidden = visiveis !== 0 || view === 'amigos';
+    if (view === 'guardados' && guardados.size === 0 && !termo)
+      nada.textContent = 'Nada guardado ainda. Toca no marcador de um app pra guardar.';
+    else nada.textContent = 'Nenhum app com esse nome. Limpa a busca pra ver todos.';
   }
-  busca.addEventListener('input', aplica);
-
+  function montaView(nome) {
+    view = nome;
+    var inicio = nome === 'inicio';
+    hero.hidden = !inicio; dots.hidden = !inicio;
+    painel.hidden = nome !== 'amigos';
+    rowhead.hidden = nome === 'amigos';
+    cardsBox.hidden = nome === 'amigos';
+    cardsBox.classList.toggle('solo', nome !== 'inicio');
+    rowtitle.textContent = nome === 'apps' ? 'Todos os apps'
+      : nome === 'guardados' ? 'Guardados' : 'Meus apps';
+    aplicaCards();
+  }
   function marcaNav(nome) {
     document.querySelectorAll('[data-nav]').forEach(function (a) {
-      a.classList.toggle('on', a.dataset.nav === nome);
+      if (a.closest('aside nav') || a.closest('.bottomnav'))
+        a.classList.toggle('on', a.dataset.nav === nome);
     });
+    posicionaPill(true);
+  }
+  var pill = document.querySelector('.navpill');
+  function posicionaPill(anima) {
+    var ativo = document.querySelector('aside nav a.on');
+    if (!ativo || !pill) return;
+    var alvo = { y: ativo.offsetTop, height: ativo.offsetHeight, opacity: 1 };
+    if (anima && animOn()) gsap.to(pill, Object.assign(alvo, { duration: .45, ease: 'power3.inOut' }));
+    else if (typeof window.gsap !== 'undefined') gsap.set(pill, alvo);
+    else { pill.style.transform = 'translateY(' + alvo.y + 'px)'; pill.style.opacity = '1'; }
+  }
+  function vaiPara(nome) {
+    if (nome === view || trocando) { marcaNav(nome); return; }
+    marcaNav(nome);
+    var box = document.getElementById('view');
+    if (!animOn()) { montaView(nome); return; }
+    trocando = true;
+    gsap.to(box, { autoAlpha: 0, y: 18, duration: .26, ease: 'power2.in', onComplete: function () {
+      montaView(nome);
+      gsap.fromTo(box, { autoAlpha: 0, y: 22 }, { autoAlpha: 1, y: 0, duration: .5, ease: 'power3.out' });
+      var itens = box.querySelectorAll('.hero:not([hidden]),.amigospanel:not([hidden]),.card:not([hidden])');
+      gsap.from(itens, { y: 26, autoAlpha: 0, duration: .55, stagger: .07, ease: 'power3.out',
+        clearProps: 'transform,opacity,visibility',
+        onComplete: function () { trocando = false; } });
+    } });
   }
   document.querySelectorAll('[data-nav]').forEach(function (a) {
     a.addEventListener('click', function (ev) {
       ev.preventDefault();
-      var nome = a.dataset.nav;
-      if (nome === 'amigos') { avisa('Amigos — em breve.'); return; }
-      filtro = nome;
-      marcaNav(nome);
-      if (nome === 'inicio') busca.value = '';
-      aplica();
-      if (nome === 'apps') {
-        document.getElementById('cards').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'nearest' });
-      }
-      if (nome === 'guardados' && guardados.size === 0) avisa('Nada guardado ainda. Toca no marcador de um app pra guardar.');
-    });
-  });
-  // dots de verdade: trocam o destaque do hero
-  var slides = [
-    { art: 'hero', eyebrow: 'TRANSMITA SUA TELA', title: 'COSMIC <em>LIVE</em>', href: 'cosmic-live/', pos: '64% 42%' },
-    { art: 'mic', eyebrow: 'CELULAR VIRA MICROFONE', title: 'COSMIC <em>MIC</em>', soon: 'Cosmic Mic', pos: '50% 62%' },
-    { art: 'lua', eyebrow: 'EM CONSTRUÇÃO', title: 'ESPAÇO <em>LIVRE</em>', soon: 'Espaço livre', pos: '50% 40%' }
-  ];
-  var hero = document.querySelector('.hero');
-  document.querySelectorAll('.dots button').forEach(function (dot) {
-    dot.addEventListener('click', function () {
-      var slide = slides[+dot.dataset.slide];
-      document.querySelectorAll('.dots button').forEach(function (d) { d.classList.toggle('on', d === dot); });
-      function troca() {
-        hero.querySelector('img').src = window.COSMIC_ART[slide.art];
-        hero.querySelector('img').style.objectPosition = slide.pos;
-        hero.querySelector('.herotitle').innerHTML = '<small>' + slide.eyebrow + '</small>' + slide.title;
-        if (slide.href) { hero.setAttribute('href', slide.href); hero.onclick = null; }
-        else {
-          hero.setAttribute('href', '#');
-          hero.onclick = function (ev) { ev.preventDefault(); avisa(slide.soon + ' — em breve.'); };
-        }
-      }
-      if (hasGsap && !reduced) {
-        gsap.to(hero, { autoAlpha: .25, scale: .992, duration: .22, ease: 'power2.in', onComplete: function () {
-          troca(); gsap.to(hero, { autoAlpha: 1, scale: 1, duration: .45, ease: 'power3.out' });
-        } });
-      } else troca();
+      if (a.dataset.nav === 'inicio') busca.value = '';
+      vaiPara(a.dataset.nav);
     });
   });
   document.getElementById('vertudo').addEventListener('click', function () {
-    filtro = 'inicio'; busca.value = ''; marcaNav('inicio'); aplica();
+    busca.value = ''; vaiPara('apps');
   });
+  busca.addEventListener('input', function () {
+    if (busca.value.trim() && view !== 'apps' && view !== 'guardados') vaiPara('apps');
+    aplicaCards();
+  });
+  cards.forEach(function (card) {
+    var btn = card.querySelector('.save'); if (!btn) return;
+    function alterna(ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      if (guardados.has(card.dataset.app)) guardados.delete(card.dataset.app);
+      else guardados.add(card.dataset.app);
+      try { localStorage.setItem('cosmic-guardados', JSON.stringify(Array.from(guardados))); } catch (e) {}
+      pintaGuardados(); aplicaCards();
+      if (animOn()) gsap.fromTo(btn, { scale: .7 }, { scale: 1, duration: .4, ease: 'back.out(2.5)' });
+      avisa(guardados.has(card.dataset.app) ? 'Guardado. Acha em Guardados.' : 'Tirado dos guardados.');
+    }
+    btn.addEventListener('click', alterna);
+    btn.addEventListener('keydown', function (ev) { if (ev.key === 'Enter' || ev.key === ' ') alterna(ev); });
+  });
+  pintaGuardados(); montaView('inicio');
+
+  document.getElementById('copiarlink').addEventListener('click', function () {
+    var url = location.origin + location.pathname;
+    function ok() { avisa('Link copiado. Manda pros amigos.'); }
+    if (navigator.clipboard && navigator.clipboard.writeText)
+      navigator.clipboard.writeText(url).then(ok, function () { avisa(url); });
+    else avisa(url);
+  });
+
+  // hero: dots + thumbs trocam destaque com transicao
+  var slides = [
+    { art: 'hero', eyebrow: 'TRANSMITA SUA TELA', title: 'COSMIC <em>LIVE</em>', href: 'cosmic-live/', cta: 'Abrir agora', pos: '64% 42%' },
+    { art: 'mic', eyebrow: 'CELULAR VIRA MICROFONE', title: 'COSMIC <em>MIC</em>', soon: 'Cosmic Mic', cta: 'Em breve', pos: '50% 62%' },
+    { art: 'lua', eyebrow: 'EM CONSTRUÇÃO', title: 'ESPAÇO <em>LIVRE</em>', soon: 'Espaço livre', cta: 'Em breve', pos: '50% 40%' }
+  ];
+  var slideAtual = 0;
+  function vaiSlide(i) {
+    if (i === slideAtual) return;
+    slideAtual = i;
+    var slide = slides[i];
+    document.querySelectorAll('.dots button').forEach(function (d) {
+      d.classList.toggle('on', +d.dataset.slide === i);
+    });
+    function troca() {
+      var img = hero.querySelector('img');
+      img.src = window.COSMIC_ART[slide.art]; img.style.objectPosition = slide.pos;
+      hero.querySelector('.herotitle').innerHTML = '<small>' + slide.eyebrow + '</small>' + slide.title;
+      var cta = document.getElementById('herocta');
+      cta.firstChild.textContent = slide.cta + ' ';
+      if (slide.href) { cta.setAttribute('href', slide.href); cta.onclick = null; }
+      else {
+        cta.setAttribute('href', '#');
+        cta.onclick = function (ev) { ev.preventDefault(); avisa(slide.soon + ' — em breve.'); };
+      }
+    }
+    if (animOn()) {
+      gsap.to(hero, { autoAlpha: .2, scale: .992, duration: .24, ease: 'power2.in', onComplete: function () {
+        troca(); gsap.to(hero, { autoAlpha: 1, scale: 1, duration: .5, ease: 'power3.out' });
+      } });
+    } else troca();
+  }
+  document.querySelectorAll('[data-slide]').forEach(function (el) {
+    el.addEventListener('click', function () { vaiSlide(+el.dataset.slide); });
+  });
+
+  // modal Configuracoes / Ajuda
+  var backdrop = document.getElementById('backdrop');
+  function abreModal(qual) {
+    document.getElementById('modaltitle').textContent = qual === 'ajuda' ? 'Ajuda' : 'Configurações';
+    document.getElementById('modalconfig').hidden = qual === 'ajuda';
+    document.getElementById('modalajuda').hidden = qual !== 'ajuda';
+    backdrop.hidden = false;
+    if (animOn()) {
+      gsap.fromTo(backdrop, { autoAlpha: 0 }, { autoAlpha: 1, duration: .25 });
+      gsap.fromTo('.modal', { y: 26, scale: .96, autoAlpha: 0 },
+        { y: 0, scale: 1, autoAlpha: 1, duration: .42, ease: 'power3.out' });
+    }
+    document.getElementById('modalclose').focus();
+  }
+  function fechaModal() {
+    if (animOn()) gsap.to(backdrop, { autoAlpha: 0, duration: .22, onComplete: function () {
+      backdrop.hidden = true; gsap.set(backdrop, { clearProps: 'opacity,visibility' });
+    } });
+    else backdrop.hidden = true;
+  }
+  ['btnconfig', 'btnconfig2', 'btnconfig3'].forEach(function (id) {
+    var b = document.getElementById(id);
+    if (b) b.addEventListener('click', function () { abreModal('config'); });
+  });
+  document.getElementById('btnajuda').addEventListener('click', function () { abreModal('ajuda'); });
+  document.getElementById('modalclose').addEventListener('click', fechaModal);
+  backdrop.addEventListener('click', function (ev) { if (ev.target === backdrop) fechaModal(); });
+  addEventListener('keydown', function (ev) { if (ev.key === 'Escape' && !backdrop.hidden) fechaModal(); });
+
+  var cfgAnim = document.getElementById('cfganim'), cfgStars = document.getElementById('cfgstars');
+  cfgAnim.checked = cfg.anim; cfgStars.value = cfg.stars;
+  cfgAnim.addEventListener('change', function () {
+    cfg.anim = cfgAnim.checked; salvaCfg();
+    starsOn = cfg.anim;
+    if (!cfg.anim && typeof window.gsap !== 'undefined') {
+      gsap.globalTimeline.getChildren().forEach(function (t) { if (t !== gsap.globalTimeline) t.kill(); });
+      gsap.set('#view,.hero,.card,.modal,#toast', { clearProps: 'all' });
+      draw(1200);
+    }
+    avisa(cfg.anim ? 'Animações ligadas.' : 'Animações desligadas.');
+  });
+  cfgStars.addEventListener('input', function () {
+    cfg.stars = +cfgStars.value; salvaCfg(); draw(1200);
+  });
+  document.getElementById('cfglimpar').addEventListener('click', function () {
+    guardados.clear();
+    try { localStorage.setItem('cosmic-guardados', '[]'); } catch (e) {}
+    pintaGuardados(); aplicaCards();
+    avisa('Guardados limpos.');
+  });
+  if (!cfg.anim) starsOn = false;
+
+  // entrada + hover (GSAP original)
+  if (animOn()) {
+    var tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+    tl.from('aside .anim', { x: -18, autoAlpha: 0, duration: .5, stagger: .05 })
+      .from('main .top', { y: -14, autoAlpha: 0, duration: .5 }, '-=.35')
+      .from('.hero', { y: 28, autoAlpha: 0, scale: .985, duration: .7 }, '-=.3')
+      .from('.dots,.rowhead', { autoAlpha: 0, duration: .4 }, '-=.35')
+      .from('.card', { y: 30, autoAlpha: 0, duration: .6, stagger: .08, clearProps: 'transform' }, '-=.25')
+      .add(function () { posicionaPill(true); }, '-=.4');
+    gsap.to('.hero img', { scale: 1.045, duration: 9, ease: 'sine.inOut', yoyo: true, repeat: -1 });
+    document.querySelectorAll('.card,.thumbs button').forEach(function (el) {
+      el.addEventListener('mouseenter', function () {
+        if (!animOn()) return;
+        gsap.to(el, { y: -5, duration: .28, ease: 'power2.out',
+          boxShadow: '0 14px 34px rgba(0,0,0,.5),0 0 0 1.5px rgba(142,78,198,.75)' });
+      });
+      el.addEventListener('mouseleave', function () {
+        gsap.to(el, { y: 0, duration: .32, ease: 'power2.out', boxShadow: 'none' });
+      });
+      el.addEventListener('pointerdown', function () { if (animOn()) gsap.to(el, { scale: .985, duration: .12 }); });
+      el.addEventListener('pointerup', function () { gsap.to(el, { scale: 1, duration: .2 }); });
+    });
+    if (freeze !== null) {
+      tl.pause(); tl.seek(Math.min(+freeze, tl.duration()));
+      posicionaPill(false);
+      if (q.get('hover')) {
+        var c = document.querySelector('.card.wide');
+        gsap.set(c, { y: -5, boxShadow: '0 14px 34px rgba(0,0,0,.5),0 0 0 1.5px rgba(142,78,198,.75)' });
+        gsap.set(c.querySelector('img'), { scale: 1.05 });
+      }
+    }
+  } else {
+    posicionaPill(false);
+  }
 })();
