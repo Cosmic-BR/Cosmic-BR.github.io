@@ -20,7 +20,7 @@ const chatEmptyEl = $('chat-empty');
 // Versão do protocolo de mídia: vai no register e volta no peerView; se
 // alguém estiver com aba antiga (cache), o outro lado avisa em vez de
 // ficar no spinner sem explicação.
-const PROTO = 'tela9';
+const PROTO = 'tela10';
 // Caixa de entrada direta de mídia (media-signal.js): mediaId estável
 // nesta página, sobrevive a reconexões da sala.
 const MY_MEDIA_ID = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
@@ -948,6 +948,9 @@ function onPeerJoined(msg) {
     if (!local[kind].active) continue;
     startOutgoingForPeer(msg.id, kind).catch((err) => console.error('[cosmic live] outgoing', err));
   }
+  // tela10: convidado novo = mais um encode no mesh; redivide o
+  // orçamento entre TODOS os envios (os antigos também descem)
+  if (local.screen.active || local.camera.active) applyQualityToAll();
 }
 
 function onPeerLeft(id) {
@@ -964,6 +967,8 @@ function onPeerLeft(id) {
   renderParticipants();
   updateStageVisibility();
   warnProtoMismatch();
+  // tela10: saiu um encode do mesh, o orçamento volta pros que ficaram
+  if (local.screen.active || local.camera.active) applyQualityToAll();
 }
 
 function onPeerRenamed(msg) {
@@ -2290,8 +2295,11 @@ async function captureScreenStream() {
   // NotAllowedError = usuário cancelou o seletor, NUNCA reabrir.
   const attempts = [
     { video: captureConstraints(0, 'screen'), audio: true, selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude' },
-    { video: captureConstraints(1, 'screen'), audio: true, selfBrowserSurface: 'exclude' },
-    { video: captureConstraints(2, 'screen'), audio: true }
+    { video: captureConstraints(1, 'screen'), audio: true, selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude' },
+    // tela10: fallback NUNCA remove o exclude — sem ele o usuário pode
+    // escolher a PRÓPRIA aba, displaySurface vira 'browser', o preview
+    // ao vivo volta e a recursão do incidente reabre por essa porta
+    { video: captureConstraints(2, 'screen'), audio: true, selfBrowserSurface: 'exclude', surfaceSwitching: 'exclude' }
   ];
   let lastErr = null;
   for (const opts of attempts) {
@@ -2338,6 +2346,62 @@ function smartCapForTile(height) {
   return null;
 }
 
+/* Orçamento TOTAL de encode (tela10): no mesh cada convidado é um
+   RTCPeerConnection com encoder PRÓPRIO (o navegador não codifica uma
+   vez e distribui) e uma cópia no upload. A tela9 capava cada envio no
+   preset, mas 3 convidados a 1080p30 = 3 encodes + 21 Mbps de teto —
+   a mesma família do derretimento, multiplicada. Agora o total de
+   pixels/segundo de TODOS os envios de vídeo (tela+câmera ×
+   convidados) fica no orçamento de um 1080p60, e o teto somado de
+   bitrate em 12 Mbps, dividido entre os envios e ROTULADO na pílula.
+   Com 1 envio nada muda: preset inteiro, como o Goenji escolheu. */
+const ENCODE_BUDGET_PX_S = 1920 * 1080 * 60;
+const ENCODE_BUDGET_KBPS = 12000;
+function outgoingVideoSenders() {
+  const medias = (local.screen.active ? 1 : 0) + (local.camera.active ? 1 : 0);
+  if (!medias) return 1;
+  let existing = 0;
+  for (const c of outConns.values()) {
+    if ((c.media === 'screen' || c.media === 'camera')
+        && c.pc && c.pc.signalingState !== 'closed') existing += 1;
+  }
+  return Math.max(1, existing, state.peers.size * medias);
+}
+function meshCapFor(media) {
+  const senders = outgoingVideoSenders();
+  if (senders <= 1 || media === 'mic') return null;
+  const spec = resolutionSpec(quality.resolution);
+  const fps0 = effectiveFps();
+  const perPx = ENCODE_BUDGET_PX_S / senders;
+  const heights = [1440, 1080, 900, 720, 480, 360].filter((h) => h <= spec.height);
+  if (!heights.includes(spec.height)) heights.unshift(spec.height);
+  const fpsOpts = [...new Set([fps0, 30, 24, 15].filter((f) => f <= fps0))];
+  let best = null;
+  const combos = [];
+  for (const h of heights) for (const f of fpsOpts) combos.push({ height: h, fps: f });
+  // Texto/Equilibrado: nitidez primeiro. Vídeo/jogo: fluidez primeiro.
+  combos.sort((a, b) => quality.profile === 'motion'
+    ? (b.fps - a.fps) || (b.height - a.height)
+    : (b.height - a.height) || (b.fps - a.fps));
+  // piso de fluidez: não troca 900p24 por 1080p15 (slideshow nítido);
+  // só desce abaixo de 24fps se nenhum combo ≥24 couber no orçamento
+  const ordered = fps0 >= 24
+    ? [...combos.filter((c) => c.fps >= 24), ...combos.filter((c) => c.fps < 24)]
+    : combos;
+  for (const c of ordered) {
+    if (targetWidthForHeight(c.height) * c.height * c.fps <= perPx) { best = c; break; }
+  }
+  if (!best) best = { height: 360, fps: 15 };
+  const kbps = Math.max(700, Math.floor(ENCODE_BUDGET_KBPS / senders));
+  if (best.height >= spec.height && best.fps >= fps0
+      && kbps >= effectiveBitrateKbps()) return null;
+  return { ...best, kbps, senders };
+}
+function meshLabel() {
+  const cap = meshCapFor(local.screen.active ? 'screen' : 'camera');
+  return cap ? ` · ${cap.senders} envios: orçamento dividido` : '';
+}
+
 /* Freio automático de CPU (tela9): se o encoder disser
    qualityLimitationReason='cpu' em 3 amostras seguidas (~6s) ou o tempo
    médio de encode passar do orçamento do frame, desce um degrau
@@ -2372,24 +2436,24 @@ function resetCpuBrake() {
   cpuBrake.prevEncode.clear();
 }
 async function sampleCpuBrake() {
-  if (!local.screen.active) return;
+  if (!local.screen.active && !local.camera.active) return;
   const now = Date.now();
   let achou = false;
   let cpuLimited = false;
   let maxAvgEncodeMs = 0;
   for (const c of outConns.values()) {
-    if (c.media !== 'screen') continue;
+    if (c.media !== 'screen' && c.media !== 'camera') continue;
     let stats;
     try { stats = await c.pc.getStats(); } catch { continue; }
     stats.forEach((r) => {
       if (r.type !== 'outbound-rtp' || r.kind !== 'video') return;
       achou = true;
       if (r.qualityLimitationReason === 'cpu') cpuLimited = true;
-      const prev = cpuBrake.prevEncode.get(c.peerId);
-      cpuBrake.prevEncode.set(c.peerId, {
+      const prev = cpuBrake.prevEncode.get(`${c.peerId}|${c.media}`);
+      cpuBrake.prevEncode.set(`${c.peerId}|${c.media}`, {
         totalEncodeTime: r.totalEncodeTime || 0, framesEncoded: r.framesEncoded || 0
       });
-      if (prev && r.framesEncoded > prev.framesEncoded + 9
+      if (prev && r.framesEncoded > prev.framesEncoded + 4
           && typeof r.totalEncodeTime === 'number') {
         const avgMs = ((r.totalEncodeTime - prev.totalEncodeTime)
           / (r.framesEncoded - prev.framesEncoded)) * 1000;
@@ -2400,10 +2464,11 @@ async function sampleCpuBrake() {
   if (!achou) return;
   if (now < cpuBrake.cooldownUntil) { cpuBrake.streak = 0; return; }
   // encode comendo >120% do orçamento do frame = não sustenta o fps
-  const encodeBudgetMs = (1000 / Math.max(1, effectiveFps())) * 1.2;
+  const brakeFps = Math.min(effectiveFps(), brakeCap()?.fps || effectiveFps());
+  const encodeBudgetMs = (1000 / Math.max(1, brakeFps)) * 1.2;
   const overloaded = cpuLimited || maxAvgEncodeMs > encodeBudgetMs;
   cpuBrake.streak = overloaded ? cpuBrake.streak + 1 : 0;
-  if (cpuBrake.streak < 3) return;
+  if (cpuBrake.streak < 2) return; // tela10: ~4s, não ~6s
   cpuBrake.streak = 0;
   const steps = brakeSteps();
   if (cpuBrake.level >= steps.length - 1) {
@@ -2411,14 +2476,18 @@ async function sampleCpuBrake() {
     return;
   }
   cpuBrake.level += 1;
-  cpuBrake.cooldownUntil = now + 15000;
+  cpuBrake.cooldownUntil = now + 10000;
   console.warn('[cosmic live] freio de CPU: descendo pra', brakeLabel(),
     cpuLimited ? "(qualityLimitationReason='cpu')" : `(encode médio ${maxAvgEncodeMs.toFixed(1)}ms)`);
   toast(`PC no limite: baixei a transmissão pra ${brakeLabel()} pra não travar. `
     + 'Trocar a qualidade na mão volta ao normal.');
   for (const c of outConns.values()) {
-    if (c.media === 'screen') applyQualityToConn(c);
+    if (c.media === 'screen' || c.media === 'camera') applyQualityToConn(c);
   }
+  // tela10: a captura desce junto — só capar o encode mantinha o
+  // compositor capturando/escalando o preset cheio por baixo
+  applyTrackQuality('screen');
+  applyTrackQuality('camera');
 }
 setInterval(() => { sampleCpuBrake().catch((err) => console.warn('[cosmic live] freio CPU', err)); }, 2000);
 
@@ -2430,18 +2499,21 @@ function effectiveQualityFor(media, peerId) {
     kbps: effectiveBitrateKbps(),
     profile: quality.profile
   };
-  if (media === 'screen') {
-    const cap = brakeCap();
-    if (cap && (cap.height < base.height || cap.fps < base.fps)) {
-      const height = Math.min(base.height, cap.height);
-      const fps = Math.min(base.fps, cap.fps);
-      const resValue = (RESOLUTION_OPTIONS.find((o) => o.height === height) || {}).value
-        || quality.resolution;
-      base = {
-        ...base, height, fps,
-        kbps: Math.min(base.kbps, autoBitrateKbps(resValue, fps, base.profile))
-      };
-    }
+  // tela10: freio vale pra tela E câmera; câmera com tela ativa capa
+  // em 720p30 (dois encodes cheios por convidado era multiplicador);
+  // orçamento do mesh divide entre todos os envios
+  const caps = [brakeCap(), meshCapFor(media)];
+  if (media === 'camera' && local.screen.active) caps.push({ height: 720, fps: 30 });
+  for (const cap of caps) {
+    if (!cap) continue;
+    const height = Math.min(base.height, cap.height);
+    const fps = Math.min(base.fps, cap.fps);
+    const resValue = (RESOLUTION_OPTIONS.find((o) => o.height === height) || {}).value
+      || quality.resolution;
+    base = {
+      ...base, height, fps,
+      kbps: Math.min(base.kbps, cap.kbps || autoBitrateKbps(resValue, fps, base.profile))
+    };
   }
   if (!quality.smartQuality || media === 'mic' || !peerId) return base;
   const cap = viewCaps.get(`${peerId}|${media}`);
@@ -2464,8 +2536,13 @@ function effectiveQualityFor(media, peerId) {
 // applyConstraints ÚNICO {width,height,frameRate}, serializado por track
 // (separados se revertiam) e conferido com getSettings depois.
 function applyTrackQuality(kind) {
-  const spec = resolutionSpec(quality.resolution);
-  const fps = effectiveFps();
+  const spec0 = resolutionSpec(quality.resolution);
+  // tela10: captura segue o teto efetivo (freio/mesh/câmera-com-tela),
+  // não o preset cheio — capturar 1440p pra codificar 720p é carga à toa
+  const eff = effectiveQualityFor(kind, null);
+  const height = Math.min(spec0.height, eff.height);
+  const spec = { width: height === spec0.height ? spec0.width : targetWidthForHeight(height), height };
+  const fps = Math.min(effectiveFps(), eff.fps);
   const sig = `${spec.width}x${spec.height}@${fps}`;
   const tracks = local[kind]?.stream?.getVideoTracks?.() || [];
   const chains = [];
@@ -2813,7 +2890,8 @@ function syncQualityUi() {
   const autoLabel = quality.bitrate === 'auto' ? ' (automático)' : '';
   const capNote = quality.resolution === '1440p' && quality.fps > 30
     ? ` (você escolheu ${quality.fps}fps; em 2K o teto é 30fps por segurança)` : '';
-  $('quality-summary').textContent = `${spec.label} · ${effectiveFps()} fps · ${bitLabel}${autoLabel}${capNote} — do que você transmite`;
+  const meshNote = meshLabel() ? ` (${meshLabel().replace(' · ', '')} por segurança: cada convidado é um encode)` : '';
+  $('quality-summary').textContent = `${spec.label} · ${effectiveFps()} fps · ${bitLabel}${autoLabel}${capNote}${meshNote} — do que você transmite`;
   $('btn-quality').title = `Qualidade do que você transmite — ${spec.label} · ${effectiveFps()} fps · ${bitLabel}${autoLabel}`;
 }
 
@@ -2963,6 +3041,7 @@ async function toggleScreen() {
     syncControlButtons();
     announceSharing();
     await Promise.all([...state.peers.keys()].map((peerId) => startOutgoingForPeer(peerId, 'screen')));
+    applyQualityToAll(); // tela10: câmera já ativa redivide o orçamento
     if (state.peers.size === 0) toast('Você está transmitindo. Quem entrar na sala já vê.');
   } catch (err) {
     if (err && (err.name === 'NotAllowedError' || err.name === 'AbortError')) {
@@ -3005,6 +3084,7 @@ async function toggleCamera(facingMode) {
     syncControlButtons();
     announceSharing();
     await Promise.all([...state.peers.keys()].map((peerId) => startOutgoingForPeer(peerId, 'camera')));
+    applyQualityToAll(); // tela10: tela já ativa redivide o orçamento
   } catch (err) {
     if (err && err.name === 'NotAllowedError') {
       toast('Permissão de câmera negada. Libere o acesso no navegador e tente de novo.');
@@ -3081,6 +3161,8 @@ async function stopLocal(kind) {
   if (kind === 'mic') announceMic();
   else announceSharing();
   syncControlButtons();
+  // tela10: parou uma mídia, o orçamento volta pra que ficou
+  if (kind === 'screen' || kind === 'camera') applyQualityToAll();
 }
 
 function stopAllLocal() {
@@ -3516,7 +3598,7 @@ setInterval(async () => {
       // enquanto enviava 0,1 Mbps a 680×384.
       if (!local[tile.media]?.active) { tile.statsEl.textContent = ''; continue; }
       const spec = resolutionSpec(quality.resolution);
-      const kbps = effectiveBitrateKbps();
+      const kbps = effectiveQualityFor(tile.media, null).kbps;
       const teto = kbps >= 1000
         ? `${(kbps / 1000).toFixed(1).replace('.', ',').replace(',0', '')} Mbps`
         : `${kbps} kbps`;
@@ -3550,9 +3632,17 @@ setInterval(async () => {
                   + `${r.framesPerSecond ? ` ${Math.round(r.framesPerSecond)}fps` : ''}`;
               }
               if (r.encoderImplementation) {
-                encoder = ` · enc ${String(r.encoderImplementation).slice(0, 28)}`
-                  + `${typeof r.powerEfficientEncoder === 'boolean'
-                    ? (r.powerEfficientEncoder ? ' (HW)' : ' (SW)') : ''}`;
+                // tela10: HW/SW mesmo sem powerEfficientEncoder —
+                // OpenH264/libvpx/libaom = software (CPU); MediaFoundation/
+                // ExternalEncoder/VideoToolbox = bloco de hardware da placa
+                const impl = String(r.encoderImplementation);
+                const hw = typeof r.powerEfficientEncoder === 'boolean'
+                  ? r.powerEfficientEncoder
+                  : /mediafoundation|externalencoder|videotoolbox|vaapi|nvenc|amf|quicksync/i.test(impl)
+                    ? true
+                    : /openh264|libvpx|libaom/i.test(impl) ? false : null;
+                encoder = ` · enc ${impl.slice(0, 28)}`
+                  + `${hw === null ? '' : hw ? ' (HW)' : ' (SW)'}`;
               }
               if (r.qualityLimitationReason && r.qualityLimitationReason !== 'none') {
                 qlr = QLR_LABEL[r.qualityLimitationReason] || `limite: ${r.qualityLimitationReason}`;
@@ -3570,10 +3660,11 @@ setInterval(async () => {
       } else {
         enviando = ' · aguardando convidado';
       }
-      const freio = tile.media === 'screen' && brakeLabel() ? ` · freio CPU: ${brakeLabel()}` : '';
+      const freio = brakeLabel() ? ` · freio CPU: ${brakeLabel()}` : '';
+      const mesh = meshLabel();
       tile.statsEl.textContent = `escolhido ${spec.label} ${effectiveFps()}fps${captura}`
         + `${enviando}${mbpsLabel} · teto ${teto} · ${PROFILE_LABEL[quality.profile] || quality.profile}`
-        + `${encoder}${qlr ? ` · ${qlr}` : ''}${freio}`;
+        + `${encoder}${qlr ? ` · ${qlr}` : ''}${freio}${mesh}`;
       continue;
     }
     if (!tile.hasFrame || tile.video.videoWidth === 0) { tile.statsEl.textContent = ''; continue; }

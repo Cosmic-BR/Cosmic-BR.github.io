@@ -15,7 +15,8 @@
   // fica ESTÁTICO — rAF permanente de canvas em tela cheia era carga de
   // GPU somada à captura+encode no incidente. Retoma ao parar.
   const shouldPause = () => document.body.classList.contains('is-live')
-    || document.body.classList.contains('is-sharing');
+    || document.body.classList.contains('is-sharing')
+    || Boolean(document.fullscreenElement); // tela10: assistindo fullscreen também pausa
   window.__cosmicStars = { frames: () => frames, paused: () => paused };
 
   function resize() {
@@ -87,10 +88,14 @@
   function syncPause() {
     if (reduced) { paused = shouldPause(); canvas.dataset.paused = paused ? '1' : ''; return; }
     if (shouldPause()) {
-      // um último desenho estático e para o rAF
-      cancelAnimationFrame(raf);
-      burst = 0; shooting = null;
-      draw(performance.now());
+      // tela10: um último desenho estático SÓ na transição pra pausado;
+      // antes toda mudança de classe do body redesenhava o canvas cheio
+      if (!paused) {
+        cancelAnimationFrame(raf);
+        burst = 0; shooting = null;
+        draw(performance.now());
+      }
+      paused = true; canvas.dataset.paused = '1';
     } else if (!document.hidden) {
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(draw);
@@ -100,6 +105,7 @@
 
   addEventListener('resize', resize);
   addEventListener('pointermove', (e) => {
+    if (paused) return; // tela10: sem repaint de card durante o share
     tx = e.clientX / Math.max(W, 1) - .5;
     ty = e.clientY / Math.max(H, 1) - .5;
     const card = e.target.closest?.('.ctrl,.feature,.btn-primary,.gate-card,.hero-card');
@@ -109,6 +115,7 @@
       card.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
     }
   }, { passive: true });
+  document.addEventListener('fullscreenchange', syncPause);
   document.addEventListener('visibilitychange', () => {
     cancelAnimationFrame(raf);
     if (!document.hidden && !reduced && !shouldPause()) raf = requestAnimationFrame(draw);
