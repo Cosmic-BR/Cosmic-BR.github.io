@@ -441,3 +441,33 @@ border:1px solid rgba(142,78,198,.4);display:grid;place-items:center;margin-bott
 .hero.live .ctabtn:focus-visible,.card.wide:focus-visible{outline-color:#8fc6ff}
 
 .card.wide .badge{position:absolute}
+
+/* home11b: fim da colagem — o preto da arte quadrada funde com o ceu
+   (blend screen: preto vira transparente, cromo fica), sem mascara nem
+   regiao morta; estrelas continuas por todo hero/card. CL intocado. */
+.hero.live img,.card.wide img{
+ -webkit-mask-image:none;mask-image:none;mix-blend-mode:screen}
+/* home12: arte CL agora com fundo transparente (recorte do original, cromo
+   intacto) sobre ceu uniforme mais denso, tile nao-multiplo da 2a camada
+   (skill fundo-animado-sem-costura): sem quadrado, sem costura. */
+.hero.live img,.card.wide img{mix-blend-mode:normal}
+.hero.live,.card.wide{
+ background-image:
+  radial-gradient(1.5px 1.5px at 24px 38px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 96px 150px,#cfd8ff,transparent 70%),
+  radial-gradient(1.8px 1.8px at 168px 64px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 228px 196px,#e6dcff,transparent 70%),
+  radial-gradient(1.2px 1.2px at 58px 238px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 140px 262px,#b9c8ff,transparent 70%),
+  radial-gradient(1.4px 1.4px at 258px 108px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 196px 24px,#e6dcff,transparent 70%),
+  radial-gradient(1.1px 1.1px at 36px 128px,#fff,transparent 70%),
+  radial-gradient(1.6px 1.6px at 118px 92px,#dfe8ff,transparent 70%),
+  radial-gradient(1px 1px at 300px 40px,#fff,transparent 70%),
+  radial-gradient(1.3px 1.3px at 322px 180px,#cfd8ff,transparent 70%),
+  radial-gradient(1px 1px at 286px 292px,#fff,transparent 70%),
+  radial-gradient(1.2px 1.2px at 180px 322px,#e6dcff,transparent 70%),
+  radial-gradient(1px 1px at 70px 318px,#b9c8ff,transparent 70%),
+  radial-gradient(1.4px 1.4px at 330px 322px,#fff,transparent 70%);
+ background-size:340px 340px;animation:ceupassa12 24s linear infinite}
+@keyframes ceupassa12{from{background-position:0 0}to{background-position:-340px 340px}}
