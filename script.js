@@ -260,7 +260,7 @@
 
   // hero: dots + thumbs trocam destaque com transicao
   var slides = [
-    { art: 'hero', eyebrow: 'TRANSMITA SUA TELA', title: 'COSMIC <em>LIVE</em>', href: 'cosmic-live/', cta: 'Abrir agora', pos: '64% 42%' },
+    { art: 'live', eyebrow: 'TRANSMITA SUA TELA', title: 'COSMIC <em>LIVE</em>', href: 'cosmic-live/', cta: 'Abrir agora', pos: '82% 50%' },
     { art: 'mic', eyebrow: 'CELULAR VIRA MICROFONE', title: 'COSMIC <em>MIC</em>', soon: 'Cosmic Mic', cta: 'Em breve', pos: '50% 62%' },
     { art: 'lua', eyebrow: 'EM CONSTRUÇÃO', title: 'ESPAÇO <em>LIVRE</em>', soon: 'Espaço livre', cta: 'Em breve', pos: '50% 40%' }
   ];
@@ -274,7 +274,7 @@
     });
     function troca() {
       var img = hero.querySelector('img');
-      img.src = window.COSMIC_ART[slide.art]; img.style.objectPosition = slide.pos;
+      img.src = window.COSMIC_ART[slide.art]; img.style.objectPosition = slide.pos; hero.classList.toggle('live', i === 0);
       hero.querySelector('.herotitle').innerHTML = '<small>' + slide.eyebrow + '</small>' + slide.title;
       var cta = document.getElementById('herocta');
       cta.firstChild.textContent = slide.cta + ' ';

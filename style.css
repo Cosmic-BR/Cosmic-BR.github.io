@@ -306,3 +306,32 @@ border:1px solid rgba(142,78,198,.4);display:grid;place-items:center;margin-bott
 .popover .cfgrow input[type=range]{width:108px}
 .nada h4{color:var(--txt)}
 @media(max-width:640px){.user .chev{display:none}.user{padding:0}}
+
+/* home9: icone CL aprovado do Cosmic Live — arte inteira (contain), estrelas
+   passando em volta e brilho lento; um movimento manda (motion-direcao-e-timing) */
+.hero.live img{object-fit:contain;object-position:82% 50%}
+.hero.live .veil{background:linear-gradient(90deg,rgba(5,4,10,.72),transparent 46%),linear-gradient(0deg,rgba(5,4,10,.5),transparent 42%)}
+.card.wide img{object-fit:contain;object-position:80% 50%}
+.clfx{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .6s}
+.hero.live .clfx,.card.wide .clfx{opacity:1}
+/* estrelas a deriva: duas camadas de pontos deslizando devagar */
+.clfx::before{content:"";position:absolute;inset:-40px;
+ background-image:radial-gradient(1.6px 1.6px at 18% 30%,#fff,transparent 60%),radial-gradient(1.2px 1.2px at 62% 18%,#dcd2ff,transparent 60%),radial-gradient(2px 2px at 84% 42%,#fff,transparent 60%),radial-gradient(1.2px 1.2px at 72% 74%,#cfc6e6,transparent 60%),radial-gradient(1.6px 1.6px at 44% 82%,#fff,transparent 60%),radial-gradient(1.2px 1.2px at 92% 80%,#dcd2ff,transparent 60%),radial-gradient(1.4px 1.4px at 55% 55%,#fff,transparent 60%),radial-gradient(1.2px 1.2px at 30% 64%,#cfc6e6,transparent 60%);
+ animation:clderiva 26s linear infinite alternate}
+@keyframes clderiva{from{transform:translate3d(-14px,4px,0)}to{transform:translate3d(14px,-6px,0)}}
+/* passagem de brilho sobre o icone: banda fina, uma vez, pausa longa */
+.clfx::after{content:"";position:absolute;top:-30%;bottom:-30%;width:34%;left:38%;
+ background:linear-gradient(105deg,transparent,rgba(255,255,255,.13) 45%,rgba(220,210,255,.2) 52%,transparent 62%);
+ transform:translateX(-260%) skewX(-12deg);animation:clbrilho 9s ease-in-out infinite}
+@keyframes clbrilho{0%,58%{transform:translateX(-260%) skewX(-12deg)}82%,100%{transform:translateX(340%) skewX(-12deg)}}
+/* sparkles de 4 pontas piscando em volta do icone */
+.clfx i{position:absolute;width:15px;height:15px;background:#fff;
+ clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+ opacity:0;animation:clpisca 4.6s ease-in-out infinite}
+.clfx i:nth-child(1){right:31%;top:16%}
+.clfx i:nth-child(2){right:9%;top:30%;width:11px;height:11px;animation-delay:1.4s}
+.clfx i:nth-child(3){right:24%;bottom:18%;width:12px;height:12px;animation-delay:2.6s}
+.clfx i:nth-child(4){right:5%;bottom:34%;width:9px;height:9px;animation-delay:.7s}
+.clfx i:nth-child(5){right:40%;top:52%;width:9px;height:9px;animation-delay:3.5s}
+@keyframes clpisca{0%,100%{opacity:0;transform:scale(.4) rotate(0deg)}12%{opacity:.95;transform:scale(1) rotate(25deg)}26%{opacity:0;transform:scale(.4) rotate(50deg)}}
+@media (max-width:760px){.hero.live img{object-position:122% 42%}.card.wide img{object-position:84% 50%}}
