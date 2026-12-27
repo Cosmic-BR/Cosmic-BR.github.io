@@ -1840,3 +1840,470 @@ body.page-watch {
     transition-duration: 0.001ms !important;
   }
 }
+
+/* ======================================================================
+   tela7 (2026-12-27): mobile bonito + tela cheia.
+   Detecção por capacidade/largura/altura/orientação — nunca user-agent.
+   Desktop (>960px, paisagem alta) fica como estava; só ganha o botão
+   de tela cheia no tile e o diag de resolução/bitrate na pílula.
+   ====================================================================== */
+
+/* botão de tela cheia do tile (48px, canto inferior direito) */
+body.page-watch .tile-fs-btn {
+  position: absolute;
+  right: 10px;
+  bottom: 10px;
+  z-index: 5;
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  background: rgba(6, 6, 9, 0.72);
+  color: #fff;
+  padding: 0;
+  transition: opacity 0.25s ease, background-color 0.15s ease;
+}
+body.page-watch .tile-fs-btn svg { width: 22px; height: 22px; display: block; }
+body.page-watch .tile-fs-btn:hover { background: rgba(28, 20, 38, 0.92); }
+body.page-watch .tile-label { max-width: calc(100% - 76px); transition: opacity 0.25s ease; }
+body.page-watch .tile-stats {
+  color: #d8b4fe;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+body.page-watch .tile-stats:empty { display: none; }
+
+/* tela cheia de verdade (container do tile: vídeo + pílula + botão) */
+body.page-watch .tile:fullscreen,
+body.page-watch .tile:-webkit-full-screen {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+}
+/* pseudo-tela-cheia (iPhone: sem fullscreen de elemento) */
+body.page-watch .tile.tile-pseudo-fs {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  width: 100%;
+  height: 100dvh;
+  max-height: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+}
+/* chrome some sozinho no cinema/tela cheia; volta ao toque */
+body.page-watch.chrome-hidden .tile-fs-btn,
+body.page-watch.chrome-hidden .tile-label {
+  opacity: 0;
+  pointer-events: none;
+}
+
+/* itens só do mobile (escondidos no desktop) */
+body.page-watch .ctrl-chat { display: none; }
+body.page-watch .chat-close { display: none; }
+body.page-watch .lbl-short { display: none; }
+body.page-watch .chat-badge {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #b07fe0;
+  color: #14081f;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 18px;
+  text-align: center;
+}
+
+/* folha "tela pelo celular não dá" (honesta, com atalho pra câmera) */
+body.page-watch .screen-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(3, 2, 8, 0.55);
+}
+body.page-watch .screen-sheet-card {
+  width: min(480px, 100%);
+  background: #12101a;
+  border: 1px solid #3a2a52;
+  border-bottom: 0;
+  border-radius: 18px 18px 0 0;
+  padding: 20px 18px calc(18px + env(safe-area-inset-bottom, 0px));
+  animation: sheet-up 0.22s cubic-bezier(0.23, 1, 0.32, 1);
+}
+body.page-watch .screen-sheet-card strong { font-size: 1.05rem; }
+body.page-watch .screen-sheet-card p { margin: 8px 0 16px; color: var(--muted); font-size: 0.94rem; line-height: 1.5; }
+body.page-watch .screen-sheet-actions { display: flex; flex-direction: column; gap: 8px; }
+body.page-watch .screen-sheet-actions .btn { min-height: 52px; justify-content: center; font-size: 1rem; }
+@keyframes sheet-up {
+  from { transform: translateY(24px); opacity: 0.4; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+/* ---------- retrato: palco protagonista, chat em folha, barra do polegar ---------- */
+@media (max-width: 700px), (pointer: coarse) and (max-width: 960px) and (orientation: portrait) {
+  body.page-watch { --thumb-h: calc(72px + env(safe-area-inset-bottom, 0px)); }
+
+  body.page-watch .room-topbar {
+    height: auto;
+    min-height: 52px;
+    gap: 8px;
+    padding: calc(4px + env(safe-area-inset-top, 0px)) calc(10px + env(safe-area-inset-right, 0px)) 4px calc(10px + env(safe-area-inset-left, 0px));
+  }
+  body.page-watch .room-topbar .divider,
+  body.page-watch .room-meta .badge,
+  body.page-watch .room-handle,
+  body.page-watch .room-topbar .top-actions .btn-label-hide { display: none; }
+  body.page-watch .room-topbar .brand .brand-name { display: none; }
+  body.page-watch .top-actions .btn { min-height: 44px; min-width: 44px; padding: 0 12px; justify-content: center; }
+
+  body.page-watch .room-layout { display: flex; flex-direction: column; }
+  body.page-watch .stage-col { flex: 1 1 auto; min-height: 0; padding: 0; gap: 0; }
+  /* vazio: palco cresce e ocupa tudo (galáxia/TV), zero espaço morto */
+  body.page-watch .stage-area { flex: 1 1 auto; min-height: 0; background: transparent; border: 0; }
+  /* 1 transmissão + chat aberto: palco = 16:9 em largura total no topo.
+     Chat escondido: palco volta a flex:1 e centraliza na galáxia (bloco no fim). */
+  body.page-watch.chat-open .stage-col:has(.stage-grid.single:not([hidden])) .stage-area { flex: 0 0 auto; }
+  body.page-watch .stage-empty { border: 0; border-radius: 0; padding: 24px 22px; }
+  body.page-watch .stage-empty h2 { font-size: 1.5rem; }
+  body.page-watch .stage-empty p { font-size: 0.95rem; }
+  body.page-watch .stage-grid {
+    grid-template-columns: minmax(0, 1fr);
+    align-content: start;
+    gap: 8px;
+    padding: 0;
+    overflow-y: auto;
+  }
+  body.page-watch .tile { border-radius: 0; border-left: 0; border-right: 0; min-height: 0; }
+
+  /* participantes: faixa fina logo abaixo do palco */
+  body.page-watch .audience-bar { min-height: 44px; padding: 4px 10px; gap: 8px; }
+  body.page-watch .audience-label { font-size: 0.68rem; }
+  body.page-watch .person { padding: 3px 9px 3px 3px; }
+  body.page-watch .avatar { width: 26px; height: 26px; }
+
+  /* barra do polegar fixa embaixo: Tela / Câmera / Mic / Chat / Config */
+  body.page-watch .controls-bar {
+    margin-top: auto;
+    flex-wrap: nowrap;
+    gap: 6px;
+    min-height: var(--thumb-h);
+    padding: 8px calc(8px + env(safe-area-inset-right, 0px)) calc(8px + env(safe-area-inset-bottom, 0px)) calc(8px + env(safe-area-inset-left, 0px));
+    background: #0c0c0f;
+    border-top: 1px solid #2a2433;
+  }
+  body.page-watch .controls-bar .ctrl {
+    position: relative;
+    flex: 1 1 0;
+    min-width: 0;
+    min-height: 56px;
+    padding: 6px 2px;
+    flex-direction: column;
+    gap: 3px;
+    border-radius: 12px;
+    font-size: 11px;
+  }
+  body.page-watch .controls-bar .ctrl svg { width: 22px; height: 22px; }
+  body.page-watch .controls-bar .ctrl .ctrl-label { display: inline; white-space: nowrap; }
+  body.page-watch .lbl-full { display: none; }
+  body.page-watch .lbl-short { display: inline; }
+  body.page-watch .controls-bar .ctrl-chat { display: inline-flex; }
+  /* Tela é a ação primária: roxo sólido; ligada ganha contorno branco */
+  body.page-watch .controls-bar .ctrl.ctrl-screen {
+    flex: 1.3 1 0;
+    background: #8e4ec6;
+    color: #fff;
+    border-color: #8e4ec6;
+  }
+  body.page-watch .controls-bar .ctrl.ctrl-screen svg { color: #fff; }
+  body.page-watch .controls-bar .ctrl.ctrl-screen[aria-pressed="true"] {
+    background: #6d35a3 !important;
+    box-shadow: inset 0 0 0 2px #fff;
+  }
+
+  /* chat fechado por padrão; aberto = folha de baixo (~55dvh), palco visível */
+  body.page-watch .sidebar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--thumb-h);
+    z-index: 55;
+    height: min(55dvh, 560px);
+    border-left: 0;
+    border-top: 1px solid #3a2a52;
+    border-radius: 16px 16px 0 0;
+    background: #0d0a14;
+    transform: translateY(calc(100% + var(--thumb-h)));
+    visibility: hidden;
+    transition: transform 0.22s cubic-bezier(0.23, 1, 0.32, 1), visibility 0s linear 0.22s;
+  }
+  body.page-watch.chat-open .sidebar {
+    transform: translateY(0);
+    visibility: visible;
+    transition: transform 0.22s cubic-bezier(0.23, 1, 0.32, 1), visibility 0s;
+  }
+  body.page-watch .chat-head { padding: 6px 8px 6px 16px; }
+  body.page-watch .chat-head small { margin-right: auto; }
+  body.page-watch .chat-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 1.3rem;
+    line-height: 1;
+  }
+  body.page-watch .chat-input { font-size: 16px; min-height: 48px; }
+  body.page-watch .send-btn { width: 48px; height: 48px; }
+  body.page-watch .input { font-size: 16px; }
+
+  body.page-watch .quality-panel {
+    position: fixed;
+    left: 8px;
+    right: 8px;
+    bottom: calc(var(--thumb-h) + 8px);
+    width: auto;
+    max-height: min(72dvh, 640px);
+    z-index: 60;
+  }
+  body.page-watch .quality-close { width: 44px; height: 44px; }
+  body.page-watch .quality-select { min-height: 48px; font-size: 16px; }
+  body.page-watch .quality-smart input { width: 20px; height: 20px; }
+
+  body.page-watch .toast { bottom: calc(var(--thumb-h) + 12px); }
+  body.page-watch .sound-banner { top: calc(60px + env(safe-area-inset-top, 0px)); min-height: 48px; }
+}
+
+/* ---------- paisagem baixa (celular deitado): modo cinema ---------- */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 500px) {
+  body.page-watch .room-layout { display: block; position: relative; }
+  body.page-watch .stage-col { position: absolute; inset: 0; padding: 0; gap: 0; }
+  body.page-watch .stage-area { height: 100%; background: #000; border: 0; }
+  body.page-watch .stage-empty { border: 0; border-radius: 0; padding: 16px 24px; }
+  body.page-watch .stage-grid {
+    height: 100%;
+    padding: 0;
+    gap: 8px;
+    align-content: center;
+    justify-items: center;
+    grid-template-columns: minmax(0, 1fr);
+    overflow-y: auto;
+  }
+  body.page-watch .stage-grid.single .tile {
+    width: min(100%, calc(100dvh * 16 / 9));
+    height: auto;
+    min-height: 0;
+    border: 0;
+    border-radius: 0;
+  }
+  body.page-watch .audience-bar { display: none; }
+
+  /* chrome vira overlay e some em ~3s (JS põe .chrome-hidden) */
+  body.page-watch .room-topbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 50;
+    height: auto;
+    min-height: 52px;
+    gap: 8px;
+    padding: calc(4px + env(safe-area-inset-top, 0px)) calc(12px + env(safe-area-inset-right, 0px)) 4px calc(12px + env(safe-area-inset-left, 0px));
+    background: rgba(6, 4, 12, 0.88);
+    transition: opacity 0.25s ease;
+  }
+  body.page-watch .room-meta .badge,
+  body.page-watch .room-handle { display: none; }
+  body.page-watch .top-actions .btn { min-height: 44px; min-width: 44px; justify-content: center; }
+  body.page-watch .controls-bar {
+    position: fixed;
+    left: 50%;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    transform: translateX(-50%);
+    z-index: 50;
+    flex-wrap: nowrap;
+    gap: 6px;
+    padding: 6px;
+    max-width: calc(100% - 16px);
+    background: rgba(10, 8, 16, 0.9);
+    border: 1px solid #2a2433;
+    border-radius: 16px;
+    transition: opacity 0.25s ease, transform 0.25s ease;
+  }
+  body.page-watch .controls-bar .ctrl {
+    position: relative;
+    min-height: 48px;
+    min-width: 60px;
+    padding: 5px 10px;
+    flex-direction: column;
+    gap: 2px;
+    border-radius: 12px;
+    font-size: 11px;
+  }
+  body.page-watch .controls-bar .ctrl svg { width: 20px; height: 20px; }
+  body.page-watch .controls-bar .ctrl .ctrl-label { display: inline; white-space: nowrap; }
+  body.page-watch .lbl-full { display: none; }
+  body.page-watch .lbl-short { display: inline; }
+  body.page-watch .controls-bar .ctrl-chat { display: inline-flex; }
+  body.page-watch .controls-bar .ctrl.ctrl-screen { background: #8e4ec6; color: #fff; border-color: #8e4ec6; }
+  body.page-watch .controls-bar .ctrl.ctrl-screen svg { color: #fff; }
+  body.page-watch.chrome-hidden .room-topbar,
+  body.page-watch.chrome-hidden .controls-bar { opacity: 0; pointer-events: none; }
+  body.page-watch.chrome-hidden .controls-bar { transform: translate(-50%, 8px); }
+
+  /* chat = painel lateral por cima do vídeo, nunca empurra o palco */
+  body.page-watch .sidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: min(320px, 86vw);
+    z-index: 55;
+    border-left: 1px solid #3a2a52;
+    background: #0d0a14;
+    padding-right: env(safe-area-inset-right, 0px);
+    transform: translateX(105%);
+    visibility: hidden;
+    transition: transform 0.22s cubic-bezier(0.23, 1, 0.32, 1), visibility 0s linear 0.22s;
+  }
+  body.page-watch.chat-open .sidebar {
+    transform: translateX(0);
+    visibility: visible;
+    transition: transform 0.22s cubic-bezier(0.23, 1, 0.32, 1), visibility 0s;
+  }
+  body.page-watch .chat-head { padding: 6px 8px 6px 16px; }
+  body.page-watch .chat-head small { margin-right: auto; }
+  body.page-watch .chat-close {
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 1.3rem;
+    line-height: 1;
+  }
+  body.page-watch .chat-input { font-size: 16px; min-height: 48px; }
+  body.page-watch .send-btn { width: 48px; height: 48px; }
+  body.page-watch .chat-form { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+
+  body.page-watch .quality-panel {
+    position: fixed;
+    left: auto;
+    right: calc(8px + env(safe-area-inset-right, 0px));
+    bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    width: min(420px, 92vw);
+    max-height: calc(100dvh - 100px);
+    z-index: 60;
+  }
+  body.page-watch .quality-close { width: 44px; height: 44px; }
+  body.page-watch .quality-select { min-height: 48px; font-size: 16px; }
+  body.page-watch .toast { bottom: calc(88px + env(safe-area-inset-bottom, 0px)); }
+  body.page-watch .sound-banner { top: calc(60px + env(safe-area-inset-top, 0px)); min-height: 48px; }
+}
+
+/* ---------- correção tribunal tela7: retrato COM transmissão ----------
+   Sem isto sobrava um vazio gigante de estrelas entre participantes e a
+   barra do polegar. Com tile ativo o chat vira inline (estilo Twitch):
+   palco 16:9 no topo, participantes, chat flex:1 rolando, input colado
+   acima da barra do polegar. Botão Chat alterna; escondido, o palco
+   centraliza sobre a galáxia. Sala vazia continua folha fechada;
+   paisagem cinema e desktop não são tocados (só retrato aqui). */
+@media (max-width: 700px) and (orientation: portrait),
+       (pointer: coarse) and (max-width: 960px) and (orientation: portrait) {
+  /* stage-col vira transparente pro chat (irmão dela) entrar na ordem:
+     palco → participantes → chat → barra do polegar */
+  body.page-watch:has(.stage-grid:not([hidden])) .stage-col { display: contents; }
+  body.page-watch:has(.stage-grid:not([hidden])) .stage-area {
+    order: 1;
+    flex: 0 1 auto;
+    min-height: 0;
+    max-height: 48dvh; /* vários tiles rolam aqui dentro, chat nunca some */
+  }
+  body.page-watch:has(.stage-grid:not([hidden])) .audience-bar {
+    order: 2;
+    flex: 0 0 auto;
+    background: #0d0a14;
+    border-bottom: 1px solid #2a2433;
+  }
+  body.page-watch:has(.stage-grid:not([hidden])) .controls-bar { order: 4; flex: 0 0 auto; }
+  /* alternar é instantâneo, sem folha deslizando por cima do palco */
+  body.page-watch:has(.stage-grid:not([hidden])) .sidebar { transition: none; }
+
+  /* chat inline aberto: ocupa todo o espaço abaixo dos participantes */
+  body.page-watch.chat-open:has(.stage-grid:not([hidden])) .sidebar {
+    position: static;
+    order: 3;
+    flex: 1 1 auto;
+    min-height: 0;
+    height: auto;
+    z-index: auto;
+    transform: none;
+    visibility: visible;
+    border: 0;
+    border-radius: 0;
+    background: #0d0a14;
+  }
+  body.page-watch.chat-open:has(.stage-grid:not([hidden])) .chat-head {
+    padding: 2px 6px 2px 16px;
+    border-bottom: 1px solid #241c33;
+  }
+  body.page-watch.chat-open:has(.stage-grid:not([hidden])) .chat-messages {
+    overscroll-behavior: contain;
+  }
+  /* poucas mensagens ancoram embaixo, junto do input (Discord/Twitch);
+     com muitas, a margem automática some e a rolagem é normal */
+  body.page-watch.chat-open:has(.stage-grid:not([hidden])) .chat-messages > .chat-msg:first-child {
+    margin-top: auto;
+  }
+  body.page-watch.chat-open:has(.stage-grid:not([hidden])) .chat-form {
+    padding: 10px 12px;
+    border-top: 1px solid #241c33;
+    background: #0c0c0f;
+  }
+
+  /* chat escondido: palco centraliza e a galáxia (imagem dele, véu leve
+     nas bordas) preenche o resto — nada de buraco preto de estrelas */
+  body.page-watch:not(.chat-open):has(.stage-grid:not([hidden])) .stage-area {
+    flex: 1 1 auto;
+    max-height: none;
+    background:
+      linear-gradient(rgba(5, 3, 10, 0.62), rgba(5, 3, 10, 0.18) 38%, rgba(5, 3, 10, 0.68)),
+      var(--galaxia-v11) center 46% / cover no-repeat #05030a;
+  }
+  body.page-watch:not(.chat-open):has(.stage-grid:not([hidden])) .stage-grid {
+    align-content: center;
+  }
+  body.page-watch:not(.chat-open):has(.stage-grid:not([hidden])) .tile {
+    border-top: 1px solid #3a2a52;
+    border-bottom: 1px solid #3a2a52;
+  }
+
+  /* botão Chat aceso quando o chat está aberto */
+  body.page-watch .controls-bar .ctrl-chat[aria-expanded="true"] {
+    background: rgba(142, 78, 198, 0.28);
+    border-color: #8e4ec6;
+    color: #f3e8ff;
+  }
+}

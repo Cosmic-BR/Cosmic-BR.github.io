@@ -20,7 +20,7 @@ const chatEmptyEl = $('chat-empty');
 // Versão do protocolo de mídia: vai no register e volta no peerView; se
 // alguém estiver com aba antiga (cache), o outro lado avisa em vez de
 // ficar no spinner sem explicação.
-const PROTO = 'tela6';
+const PROTO = 'tela7';
 // Caixa de entrada direta de mídia (media-signal.js): mediaId estável
 // nesta página, sobrevive a reconexões da sala.
 const MY_MEDIA_ID = (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function')
@@ -68,7 +68,8 @@ const QUALITY_STORAGE = {
   bitrate: 'cosmic:shareBitrate',
   profile: 'cosmic:shareProfile',
   smartQuality: 'cosmic:smartQuality',
-  forceRelay: 'cosmic:forceRelay'
+  forceRelay: 'cosmic:forceRelay',
+  bitrateManual: 'cosmic:shareBitrateManual'
 };
 
 // Mesmas opções do Go Live — incluindo as que lá são pagas (2K, 4K, 120/240 fps,
@@ -85,6 +86,8 @@ const BITRATE_OPTIONS = [
   { value: 'low', kbps: 700, label: 'Bitrate baixo (~700 kbps)' },
   { value: 'medium', kbps: 2000, label: 'Bitrate médio (~2 Mbps)' },
   { value: 'high', kbps: 6000, label: 'Bitrate alto (~6 Mbps)' },
+  { value: 'par720', kbps: 4000, label: 'Bitrate 720p (~4 Mbps)' },
+  { value: 'par2k', kbps: 12000, label: 'Bitrate 2K (~12 Mbps)' },
   { value: 'ultra', kbps: 8000, label: 'Bitrate ultra (~8 Mbps)' },
   { value: 'maximo', kbps: 16000, label: 'Bitrate máximo (~16 Mbps)' },
   { value: 'extremo', kbps: 32000, label: 'Bitrate extremo (~32 Mbps)' }
@@ -134,6 +137,21 @@ function loadQuality() {
 }
 
 const quality = loadQuality();
+// Bitrate acoplado ao preset (tela7): trocar a resolução ajusta o bitrate
+// pro par dela, salvo se o dono mexeu no bitrate na mão. Na 1ª carga sem
+// flag manual, acopla uma vez (1080p sai de 6 pra 8 Mbps, 2K pra 12).
+const PRESET_BITRATE_KBPS = { '576p': 2000, '720p': 4000, '1080p': 8000, '1440p': 12000, '2160p': 16000 };
+let bitrateManual = readStoredQuality(QUALITY_STORAGE.bitrateManual) === '1';
+function coupledBitrateValue(resolution, fps) {
+  let target = PRESET_BITRATE_KBPS[resolution] || 8000;
+  if (fps >= 60) target = Math.round(target * 1.5);
+  const sorted = [...BITRATE_OPTIONS].sort((a, b) => a.kbps - b.kbps);
+  return (sorted.find((o) => o.kbps >= target) || sorted[sorted.length - 1]).value;
+}
+if (!bitrateManual) {
+  quality.bitrate = coupledBitrateValue(quality.resolution, quality.fps);
+  writeStoredQuality(QUALITY_STORAGE.bitrate, quality.bitrate);
+}
 /** caps por espectador recebidos pelo controle inteligente: `${peerId}|${media}` → {height} */
 const viewCaps = new Map();
 const trackFpsApplied = new WeakMap();
@@ -1063,10 +1081,25 @@ function createTileElement(peerId, media) {
   kindEl.textContent = KIND_LABEL[media] || media;
   const nameEl = document.createElement('span');
   nameEl.className = 'tile-name';
-  label.append(dot, kindEl, nameEl);
+  const statsEl = document.createElement('span');
+  statsEl.className = 'tile-stats';
+  label.append(dot, kindEl, nameEl, statsEl);
 
-  root.append(video, placeholder, label);
-  return { root, video, placeholder, placeholderText: text, nameEl, kindEl };
+  // tela cheia: botão próprio no canto, stopPropagation pra não matar o
+  // toque-diagnóstico do tile (recuperação quando trava)
+  const fsBtn = document.createElement('button');
+  fsBtn.type = 'button';
+  fsBtn.className = 'tile-fs-btn';
+  fsBtn.setAttribute('aria-label', 'Tela cheia');
+  fsBtn.title = 'Tela cheia';
+  fsBtn.innerHTML = FS_ICON_EXPAND;
+  fsBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    toggleTileFullscreen(root);
+  });
+
+  root.append(video, placeholder, label, fsBtn);
+  return { root, video, placeholder, placeholderText: text, nameEl, kindEl, statsEl, fsBtn };
 }
 
 function ensureTile(peerId, media, stream = null) {
@@ -1146,7 +1179,10 @@ function diagSummary(peerId, media) {
   const brokers = mediaChannel ? mediaChannel.brokersUp() : 0;
   const tempo = d.frameMs ? ` frame:${(d.frameMs / 1000).toFixed(1)}s`
     : (d.offerAt ? ` aguardando:${Math.round((Date.now() - d.offerAt) / 1000)}s` : '');
-  return `ICE:${ice} sinal:${sinal} ofertas:${d.offers} desc:${d.remoteDesc} resp:${d.answers} cand:${d.candAdded}/${d.candRecv} emb:${d.embedded} loc:${d.localCand} gather:${d.gather} pol:${d.policy} err:${d.candErr} via:${transport} brokers:${brokers}${tempo}${d.lastError ? ' erro:' + d.lastError : ''}`;
+  const tile = tiles.get(tileKey(peerId, media));
+  const recv = tile && tile.video.videoWidth > 0
+    ? ` recv:${tile.video.videoWidth}x${tile.video.videoHeight}` : '';
+  return `ICE:${ice} sinal:${sinal} ofertas:${d.offers} desc:${d.remoteDesc} resp:${d.answers} cand:${d.candAdded}/${d.candRecv} emb:${d.embedded} loc:${d.localCand} gather:${d.gather} pol:${d.policy} err:${d.candErr} via:${transport} brokers:${brokers}${tempo}${recv}${d.lastError ? ' erro:' + d.lastError : ''}`;
 }
 function reportDiag(peerId, media) {
   if (!state.joined || peerId === state.selfId) return;
@@ -1197,6 +1233,9 @@ async function showTileDiag(tile) {
       }
       if (r.type === 'inbound-rtp' && r.kind === 'video') {
         extra += ` bytes:${r.bytesReceived || 0} frames:${r.framesDecoded || 0}`;
+        if (tile.video.videoWidth > 0) extra += ` recv:${tile.video.videoWidth}x${tile.video.videoHeight}`;
+        const mbps = tileStatsMbps(tile, r.bytesReceived || 0);
+        if (mbps) extra += ` ${mbps} Mbps`;
         const codec = r.codecId ? stats.get(r.codecId) : null;
         if (codec?.mimeType) extra += ` codec:${codec.mimeType.split('/')[1]}`;
       }
@@ -1745,7 +1784,7 @@ function preferSafeCodecs(pc) {
 }
 
 /* Fast-start (ideia do GoLive): x-google-start-bitrate no answer faz o
-   encoder já nascer em ~1,2 Mbps em vez de ramp-up borrado nos 1ºs segundos. */
+   encoder já nascer em ~2,5 Mbps em vez de ramp-up borrado nos 1ºs segundos. */
 function mungeStartBitrate(sdp) {
   if (typeof sdp !== 'string' || sdp.includes('x-google-start-bitrate')) return sdp;
   const lines = sdp.split(/\r\n|\n/);
@@ -1762,7 +1801,7 @@ function mungeStartBitrate(sdp) {
     if (line.startsWith('m=')) inVideo = line.startsWith('m=video');
     if (!inVideo) return line;
     const m = line.match(/^a=fmtp:(\d+) /);
-    if (m && videoCodecs.has(m[1])) return line + ';x-google-start-bitrate=1200';
+    if (m && videoCodecs.has(m[1])) return line + ';x-google-start-bitrate=2500';
     return line;
   }).join('\r\n');
 }
@@ -2066,12 +2105,13 @@ async function captureScreenStream() {
   }
 }
 
-async function captureCameraStream() {
+async function captureCameraStream(facingMode) {
+  const facing = facingMode ? { facingMode: { ideal: facingMode } } : {};
   try {
-    return await navigator.mediaDevices.getUserMedia({ video: captureConstraints(), audio: false });
+    return await navigator.mediaDevices.getUserMedia({ video: { ...captureConstraints(), ...facing }, audio: false });
   } catch (err) {
     if (!err || err.name !== 'OverconstrainedError') throw err;
-    return navigator.mediaDevices.getUserMedia({ video: captureConstraints(true), audio: false });
+    return navigator.mediaDevices.getUserMedia({ video: { ...captureConstraints(true), ...facing }, audio: false });
   }
 }
 
@@ -2103,11 +2143,19 @@ function effectiveQualityFor(media, peerId) {
   if (!cap) return base;
   const limit = smartCapForTile(cap.height);
   if (!limit) return base;
-  const height = Math.min(base.height, limit.height);
+  let height = Math.min(base.height, limit.height);
+  // piso de entrega pra tela (tela7): tile pequeno em retrato não pode
+  // derrubar a tela abaixo de 720p quando o preset é 1080p+ — o
+  // oversampling é o que mantém o texto legível no celular
+  if (media === 'screen' && base.height >= 1080) height = Math.max(height, 720);
   const fps = Math.min(base.fps, limit.fps);
-  // mesma fórmula do Go Live: reduz bitrate por altura^1.5 e fps^0.5
+  // bitrate pela altura ENTREGUE (referência fixa), nunca punindo preset
+  // maior: antes 2K num tile pequeno saía com menos bitrate que 1080p
   const ratio = Math.pow(height / base.height, 1.5) * Math.pow(fps / base.fps, 0.5);
-  const kbps = Math.max(180, Math.round((base.kbps * ratio) / 10) * 10);
+  const refKbps = height <= 360 ? 1200 : height <= 480 ? 1800 : height <= 576 ? 2500
+    : height <= 720 ? 4000 : height <= 1080 ? 7000 : height <= 1440 ? 11000 : 18000;
+  const byRef = refKbps * Math.sqrt(fps / 30);
+  const kbps = Math.max(180, Math.round(Math.min(base.kbps, Math.max(byRef, base.kbps * ratio)) / 10) * 10);
   return { ...base, height, fps, kbps };
 }
 
@@ -2210,7 +2258,15 @@ function applyQualityToConn(conn) {
     params.encodings[0].maxBitrate = Math.round(eff.kbps * 1000);
     params.encodings[0].maxFramerate = eff.fps;
     params.encodings[0].scaleResolutionDownBy = scale;
-    params.degradationPreference = degradationFor(eff.profile);
+    if (conn.media === 'screen') {
+      // tela ganha do resto no mesh; e sob congestionamento perde fps,
+      // não resolução (texto continua legível)
+      params.encodings[0].priority = 'high';
+      params.encodings[0].networkPriority = 'high';
+    }
+    params.degradationPreference = (conn.media === 'screen' && eff.profile !== 'motion')
+      ? 'maintain-resolution'
+      : degradationFor(eff.profile);
 
     const apply = (p) => {
       try {
@@ -2226,6 +2282,7 @@ function applyQualityToConn(conn) {
       if (!params.degradationPreference) return;
       const copy = { ...params, encodings: params.encodings.map((e) => ({ ...e })) };
       delete copy.degradationPreference;
+      for (const e of copy.encodings) { delete e.priority; delete e.networkPriority; }
       apply(copy).catch(() => {});
     });
   }
@@ -2254,7 +2311,15 @@ function setQuality(patch) {
   }
   if (patch.bitrate && patch.bitrate !== quality.bitrate && BITRATE_OPTIONS.some((o) => o.value === patch.bitrate)) {
     quality.bitrate = patch.bitrate;
+    bitrateManual = true;
+    writeStoredQuality(QUALITY_STORAGE.bitrateManual, '1');
     changed = true;
+  } else if (!bitrateManual && (patch.resolution || patch.fps)) {
+    const coupled = coupledBitrateValue(quality.resolution, quality.fps);
+    if (coupled !== quality.bitrate) {
+      quality.bitrate = coupled;
+      changed = true;
+    }
   }
   if (patch.profile && patch.profile !== quality.profile && PROFILE_OPTIONS.some((o) => o.value === patch.profile)) {
     quality.profile = patch.profile;
@@ -2512,7 +2577,9 @@ async function toggleScreen() {
     return;
   }
   if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
-    toast('Seu navegador não suporta compartilhamento de tela.');
+    // celular: o navegador não deixa compartilhar a tela — explica curto
+    // e oferece a câmera (traseira/frontal), sem erro feio nem promessa
+    openScreenSheet();
     return;
   }
   const btn = $('btn-screen');
@@ -2550,7 +2617,7 @@ async function toggleScreen() {
   }
 }
 
-async function toggleCamera() {
+async function toggleCamera(facingMode) {
   if (local.camera.active) {
     await stopLocal('camera');
     return;
@@ -2562,7 +2629,7 @@ async function toggleCamera() {
   const btn = $('btn-camera');
   btn.disabled = true;
   try {
-    const stream = await captureCameraStream();
+    const stream = await captureCameraStream(facingMode);
     local.camera.stream = stream;
     local.camera.active = true;
     for (const track of stream.getVideoTracks()) {
@@ -2667,7 +2734,7 @@ function stopAllLocal() {
 }
 
 $('btn-screen').addEventListener('click', toggleScreen);
-$('btn-camera').addEventListener('click', toggleCamera);
+$('btn-camera').addEventListener('click', () => toggleCamera());
 $('btn-mic').addEventListener('click', toggleMic);
 
 /* ------------------------------------------------------------------ */
@@ -2703,6 +2770,7 @@ function onChatMessage(msg) {
   appendMessage(message, true);
   ensureChatEmpty();
   scrollChat();
+  noteChatUnread(message);
 }
 
 function appendMessage(message, live) {
@@ -2837,6 +2905,255 @@ window.addEventListener('pagehide', () => {
 /* ------------------------------------------------------------------ */
 /* Início                                                              */
 /* ------------------------------------------------------------------ */
+
+/* ------------------------------------------------------------------ */
+/* Mobile (tela7): chat em folha, modo cinema, tela cheia, sheet tela  */
+/* Detecção por capacidade/largura/altura — nunca user-agent.          */
+/* ------------------------------------------------------------------ */
+
+const MQ_PORTRAIT = '(max-width: 700px), (pointer: coarse) and (max-width: 960px) and (orientation: portrait)';
+const MQ_CINEMA = '(pointer: coarse) and (orientation: landscape) and (max-height: 500px)';
+const mqPortrait = window.matchMedia(MQ_PORTRAIT);
+const mqCinema = window.matchMedia(MQ_CINEMA);
+const isMobileUi = () => mqPortrait.matches || mqCinema.matches;
+
+const FS_ICON_EXPAND = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
+const FS_ICON_SHRINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3M21 8h-3a2 2 0 0 1-2-2V3M3 16h3a2 2 0 0 1 2 2v3M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
+
+/* --- chat recolhível ---
+   Sala vazia em retrato: folha fechada. Retrato COM transmissão: chat
+   inline abaixo dos participantes (CSS), aberto sozinho ao surgir o
+   tile — senão sobra um vazio gigante. Botão Chat / × alternam e a
+   escolha explícita manda: escondeu, continua escondido nas próximas
+   transmissões; abriu na sala vazia, continua aberto. Paisagem cinema:
+   painel lateral, como antes. */
+const mqInlineChat = window.matchMedia(
+  '(max-width: 700px) and (orientation: portrait), ' +
+  '(pointer: coarse) and (max-width: 960px) and (orientation: portrait)');
+let chatOpen = false;
+let chatUnread = 0;
+let chatChoice = null; // null = sem escolha explícita; true/false = usuário decidiu
+
+function syncChatBadge() {
+  const badge = $('chat-badge');
+  badge.hidden = chatUnread === 0;
+  badge.textContent = chatUnread > 9 ? '9+' : String(chatUnread);
+  $('btn-chat').setAttribute('aria-label',
+    chatUnread > 0 ? `Chat, ${chatUnread} ${chatUnread === 1 ? 'mensagem nova' : 'mensagens novas'}` : 'Chat');
+}
+
+function setChatOpen(open, explicit = true) {
+  if (explicit) chatChoice = open;
+  chatOpen = open;
+  document.body.classList.toggle('chat-open', open);
+  $('btn-chat').setAttribute('aria-expanded', open ? 'true' : 'false');
+  $('btn-chat').title = open ? 'Esconder o chat' : 'Abrir o chat';
+  if (open) {
+    chatUnread = 0;
+    syncChatBadge();
+    scrollChat(true);
+  }
+  pokeChrome();
+}
+
+function noteChatUnread(message) {
+  if (!message || message.from === state.selfId) return;
+  if (!isMobileUi() || chatOpen) return;
+  chatUnread += 1;
+  syncChatBadge();
+}
+
+$('btn-chat').addEventListener('click', () => setChatOpen(!chatOpen));
+$('chat-close').addEventListener('click', () => setChatOpen(false));
+// toque fora da folha fecha (o palco continua visível atrás);
+// no inline (retrato com transmissão) tocar fora NÃO fecha, é o layout
+document.addEventListener('pointerdown', (ev) => {
+  if (!chatOpen || !isMobileUi()) return;
+  if (mqInlineChat.matches && tiles.size > 0) return;
+  const t = ev.target;
+  if (t.closest('.sidebar') || t.closest('#btn-chat')) return;
+  setChatOpen(false);
+});
+// tile surgiu/sumiu ou girou pra retrato: sincroniza o inline sem
+// atropelar a escolha explícita do usuário
+function syncInlineChat() {
+  if (!mqInlineChat.matches) return; // cinema/desktop: não mexe
+  if (tiles.size > 0) {
+    if (chatChoice !== false && !chatOpen) setChatOpen(true, false);
+  } else if (chatChoice === null && chatOpen) {
+    setChatOpen(false, false); // sala vazia volta pra folha fechada
+  }
+}
+new MutationObserver(syncInlineChat)
+  .observe($('stage-grid'), { attributes: true, attributeFilter: ['hidden'] });
+mqInlineChat.addEventListener?.('change', syncInlineChat);
+// girar/redimensionar pra desktop: chat volta a ser coluna, sem estado preso
+const onMqChange = () => { if (!isMobileUi() && chatOpen) setChatOpen(false, false); pokeChrome(); };
+mqPortrait.addEventListener?.('change', onMqChange);
+mqCinema.addEventListener?.('change', onMqChange);
+
+/* --- chrome que some sozinho (cinema/tela cheia, só assistindo) --- */
+let chromeTimer = null;
+function fsActive() {
+  return Boolean(document.fullscreenElement || document.querySelector('.tile-pseudo-fs'));
+}
+function pokeChrome() {
+  document.body.classList.remove('chrome-hidden');
+  clearTimeout(chromeTimer);
+  chromeTimer = null;
+  const podeSumir = (mqCinema.matches || fsActive())
+    && tiles.size > 0
+    && !chatOpen
+    && $('quality-panel').hidden
+    && $('screen-sheet').hidden
+    // só foco de teclado segura o chrome; foco de toque (ex.: tocou em
+    // Chat pra esconder e girou pro cinema) não pode travar o some-sozinho
+    && !document.querySelector('.controls-bar :focus-visible');
+  if (!podeSumir) return;
+  chromeTimer = setTimeout(() => {
+    chromeTimer = null;
+    document.body.classList.add('chrome-hidden');
+  }, 3000);
+}
+document.addEventListener('pointerdown', (ev) => {
+  if (!mqCinema.matches && !fsActive()) return;
+  if (chatOpen || !$('quality-panel').hidden || !$('screen-sheet').hidden) { pokeChrome(); return; }
+  const t = ev.target;
+  if (t.closest('button, a, input, select, .sidebar, .quality-panel, .screen-sheet, .controls-bar, .room-topbar')) {
+    pokeChrome();
+    return;
+  }
+  // toque no palco: mostra/esconde o chrome (o diagnóstico do tile continua)
+  if (document.body.classList.contains('chrome-hidden')) {
+    pokeChrome();
+  } else {
+    clearTimeout(chromeTimer);
+    chromeTimer = null;
+    document.body.classList.add('chrome-hidden');
+  }
+});
+
+/* --- tela cheia do tile --- */
+function syncFsButtons() {
+  const active = fsActive();
+  for (const tile of tiles.values()) {
+    if (!tile.fsBtn) continue;
+    const neste = document.fullscreenElement === tile.root || tile.root.classList.contains('tile-pseudo-fs');
+    tile.fsBtn.innerHTML = neste ? FS_ICON_SHRINK : FS_ICON_EXPAND;
+    tile.fsBtn.setAttribute('aria-label', neste ? 'Sair da tela cheia' : 'Tela cheia');
+    tile.fsBtn.title = neste ? 'Sair da tela cheia' : 'Tela cheia';
+  }
+  return active;
+}
+
+async function toggleTileFullscreen(root) {
+  // sair: botão de novo (Esc/gesto do sistema também, via fullscreenchange)
+  if (document.fullscreenElement) {
+    try { await document.exitFullscreen(); } catch { /* ignore */ }
+    return;
+  }
+  if (root.classList.contains('tile-pseudo-fs')) {
+    root.classList.remove('tile-pseudo-fs');
+    syncFsButtons();
+    pokeChrome();
+    return;
+  }
+  if (typeof root.requestFullscreen === 'function') {
+    try {
+      await root.requestFullscreen({ navigationUI: 'hide' });
+      return;
+    } catch { /* tenta sem opções, depois pseudo */ }
+    try {
+      await root.requestFullscreen();
+      return;
+    } catch { /* cai pro pseudo */ }
+  }
+  // iPhone: sem fullscreen de elemento — pseudo mantém chat/controles
+  // (webkitEnterFullscreen abriria o player nativo e perderia os dois)
+  root.classList.add('tile-pseudo-fs');
+  syncFsButtons();
+  pokeChrome();
+}
+
+document.addEventListener('fullscreenchange', () => {
+  const active = syncFsButtons();
+  if (active && screen.orientation && typeof screen.orientation.lock === 'function') {
+    // Android: trava em paisagem (bônus; rejeição é silenciosa)
+    screen.orientation.lock('landscape').catch(() => {});
+  } else if (!active && screen.orientation && typeof screen.orientation.unlock === 'function') {
+    try { screen.orientation.unlock(); } catch { /* ignore */ }
+  }
+  pokeChrome();
+});
+document.addEventListener('keydown', (ev) => {
+  if (ev.key !== 'Escape') return;
+  const pseudo = document.querySelector('.tile-pseudo-fs');
+  if (pseudo) { pseudo.classList.remove('tile-pseudo-fs'); syncFsButtons(); pokeChrome(); return; }
+  if (!$('screen-sheet').hidden) { closeScreenSheet(); return; }
+  if (chatOpen && isMobileUi()) setChatOpen(false);
+});
+
+/* --- sheet honesto: tela pelo celular --- */
+function openScreenSheet() {
+  $('screen-sheet').hidden = false;
+  pokeChrome();
+}
+function closeScreenSheet() {
+  $('screen-sheet').hidden = true;
+  pokeChrome();
+}
+$('screen-sheet-close').addEventListener('click', closeScreenSheet);
+$('screen-sheet').addEventListener('click', (ev) => {
+  if (ev.target === $('screen-sheet')) closeScreenSheet();
+});
+for (const btn of document.querySelectorAll('#screen-sheet [data-facing]')) {
+  btn.addEventListener('click', async () => {
+    const facing = btn.dataset.facing;
+    closeScreenSheet();
+    if (local.camera.active) await stopLocal('camera');
+    toggleCamera(facing);
+  });
+}
+if (!navigator.mediaDevices || typeof navigator.mediaDevices.getDisplayMedia !== 'function') {
+  $('btn-screen').setAttribute('aria-haspopup', 'dialog');
+  const emptyText = document.querySelector('.stage-empty p');
+  if (emptyText) emptyText.innerHTML = 'Quando alguém compartilhar a tela pelo PC, aparece aqui na hora. '
+    + 'Deste aparelho você pode assistir, conversar e ligar a <strong>Câmera</strong>.';
+}
+
+/* --- diag ao vivo na pílula: resolução + bitrate recebidos --- */
+function tileStatsMbps(tile, bytes) {
+  const now = Date.now();
+  const prev = tile._statsPrev;
+  tile._statsPrev = { bytes, ts: now };
+  if (!prev || bytes < prev.bytes || now - prev.ts < 400) return '';
+  const mbps = ((bytes - prev.bytes) * 8) / ((now - prev.ts) / 1000) / 1e6;
+  return mbps >= 0.05 ? mbps.toFixed(1).replace('.', ',') : '';
+}
+setInterval(async () => {
+  if (document.hidden) return;
+  for (const tile of tiles.values()) {
+    if (!tile.statsEl || tile.peerId === state.selfId) continue;
+    if (!tile.hasFrame || tile.video.videoWidth === 0) { tile.statsEl.textContent = ''; continue; }
+    let conn = null;
+    for (const c of inConns.values()) {
+      if (c.peerId === tile.peerId && c.media === tile.media) conn = c;
+    }
+    let mbps = '';
+    if (conn) {
+      try {
+        const stats = await conn.pc.getStats();
+        stats.forEach((r) => {
+          if (r.type === 'inbound-rtp' && r.kind === 'video') {
+            mbps = tileStatsMbps(tile, r.bytesReceived || 0);
+          }
+        });
+      } catch { /* ignore */ }
+    }
+    tile.statsEl.textContent = `${tile.video.videoWidth}×${tile.video.videoHeight}${mbps ? ` · ${mbps} Mbps` : ''}`;
+  }
+}, 2000);
+
 
 initQualityUi();
 
