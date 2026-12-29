@@ -1,4 +1,4 @@
-// Cosmic Code — homepage v6: sem card roxo, nav viva, transicao GSAP, config de verdade.
+// Cosmic BR — homepage v6: sem card roxo, nav viva, transicao GSAP, config de verdade.
 (function () {
   'use strict';
   // O Windows pode reportar prefers-reduced-motion (animacoes do sistema
@@ -120,7 +120,7 @@
   var nada = document.getElementById('nada'), busca = document.getElementById('busca');
   function normaliza(s) { return s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, ''); }
   var filtroApps = 'todos';
-  function aplicaCards() {
+  function aplicaCards(anunciar) {
     var termo = normaliza(busca.value.trim()), visiveis = 0;
     cards.forEach(function (card) {
       var ok = true;
@@ -139,6 +139,13 @@
       card.hidden = !ok; if (ok) visiveis++;
     });
     nada.hidden = visiveis !== 0 || view === 'amigos';
+    // loop6: anuncia resultado da busca/filtro p/ leitor de tela (debounce)
+    clearTimeout(aplicaCards._t);
+    if (anunciar) aplicaCards._t = setTimeout(function () {
+      var el = document.getElementById('buscastatus');
+      if (el && view !== 'amigos') el.textContent = visiveis === 0
+        ? 'Nenhum app encontrado.' : visiveis + (visiveis === 1 ? ' app encontrado.' : ' apps encontrados.');
+    }, 400);
     cardsBox.hidden = view === 'amigos' || visiveis === 0;
     if (!nada.hidden) {
       var vazioGuardados = view === 'guardados' && guardados.size === 0 && !termo;
@@ -238,7 +245,7 @@
   });
   busca.addEventListener('input', function () {
     if (busca.value.trim()) { resetaFiltro(); if (view !== 'apps' && view !== 'guardados') vaiPara('apps'); }
-    aplicaCards();
+    aplicaCards(true);
   });
   cards.forEach(function (card) {
     var btn = card.querySelector('.save'); if (!btn) return;
@@ -535,7 +542,7 @@
         x.setAttribute('aria-selected', String(x === b));
       });
       posicionaTabPill(true);
-      aplicaCards();
+      aplicaCards(true);
       var vis = cards.filter(function (c) { return !c.hidden; });
       if (animOn() && temGsap && vis.length) gsap.from(vis,
         { y: 18, autoAlpha: 0, duration: .45, stagger: .06, ease: 'power3.out',

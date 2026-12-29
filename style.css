@@ -1,4 +1,4 @@
-/* Cosmic Code — homepage v6: sem card roxo, nav viva, transicao animada, config de verdade */
+/* Cosmic BR — homepage v6: sem card roxo, nav viva, transicao animada, config de verdade */
 *{margin:0;padding:0;box-sizing:border-box}
 :root{--bg:#0b0a10;--panel:#14121c;--panel2:#1b1826;--line:rgba(255,255,255,.08);
 --txt:#f4f1fa;--mut:#a49db8;--pur:#8e4ec6;--pur2:#b07fe0}
@@ -603,3 +603,6 @@ input:focus-visible+.switch{outline:2px solid var(--pur2);outline-offset:3px}
  :focus-visible{outline:3px solid Highlight;outline-offset:2px}
  .card,.thumbs img{border:1px solid CanvasText}
 }
+
+/* loop6: texto so p/ leitor de tela (anuncio da busca) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
