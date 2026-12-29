@@ -580,3 +580,26 @@ input:focus-visible+.switch{outline:2px solid var(--pur2);outline-offset:3px}
  .hero.live .herofoot{left:0;right:0;bottom:14px;justify-content:center}
  .card.wide img{object-position:50% 50%;padding:2px 44px 40px}
 }
+
+/* Loop 29-31 rodada 2: transicao entre paginas (View Transitions, zero JS;
+   navegador sem suporte ignora; reduced-motion desliga) */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
+@media (prefers-reduced-motion:reduce){
+ ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}
+
+/* Loop 29-31 rodada 3: spring CSS linear() no zoom da arte do card (transform only;
+   fallback cubic-bezier antes; so hover fino e sem reduced-motion) */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .card img,.thumbs img{transition:transform .55s cubic-bezier(.23,1,.32,1);transition-timing-function:linear(0.000 0%,0.060 4%,0.204 8%,0.384 12%,0.568 17%,0.734 21%,0.870 25%,0.970 29%,1.038 33%,1.077 38%,1.093 42%,1.093 46%,1.083 50%,1.067 54%,1.049 58%,1.032 62%,1.018 67%,1.007 71%,0.999 75%,0.994 79%,0.992 83%,0.991 88%,0.992 92%,0.993 96%,1.000 100%)}
+}
+
+/* Loop 29-31 rodada 5: modo de cores forcadas (Windows Alto Contraste) —
+   foco e bordas de card continuam visiveis quando o SO troca a paleta;
+   fora desse modo, zero mudanca visual (videos interface r5: estados de
+   botao NNgroup + contraste WCAG; cor sozinha nao basta) */
+@media (forced-colors:active){
+ :focus-visible{outline:3px solid Highlight;outline-offset:2px}
+ .card,.thumbs img{border:1px solid CanvasText}
+}

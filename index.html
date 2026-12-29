@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <!-- CSP: se editar o script inline da sidebar, recalcular o hash sha256 abaixo, senao ele para de rodar -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PqCGPmLUo5XN4/mj3L/+MgO/GpAuvH11G7LFO4Dj5nc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
-<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PqCGPmLUo5XN4/mj3L/+MgO/GpAuvH11G7LFO4Dj5nc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
+<meta name="referrer" content="same-origin">
 <meta name="theme-color" content="#0b0a10">
 <meta property="og:title" content="Cosmic Code">
 <meta property="og:description" content="Cosmic Code — os apps do Goenji: Cosmic Live, tela ao vivo com amigos direto do navegador, e Cosmic Mic em breve.">
@@ -15,7 +15,7 @@
 <title>Cosmic Code</title>
 <meta name="description" content="Cosmic Code — os apps do Goenji: Cosmic Live, tela ao vivo com amigos direto do navegador, e Cosmic Mic em breve.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%238e4ec6' d='M20.6 15.2A9.2 9.2 0 1 1 8.8 3.4a7.4 7.4 0 1 0 11.8 11.8Z'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="style.css?v=20261227r-home16">
+<link rel="stylesheet" href="style.css?v=20261229-loop5">
 <script>try{if(localStorage.getItem('cosmic-sidebar')==='recolhida')document.documentElement.classList.add('colapsada')}catch(e){}</script>
 </head>
 <body>
@@ -60,8 +60,8 @@
     <span class="pill">grátis · direto do navegador</span>
    </div>
    <div class="thumbs" aria-label="Outros destaques">
-    <button type="button" data-slide="1" aria-label="Destaque Cosmic Mic"><img data-art="mic" style="object-position:50% 62%" alt=""><span>Cosmic Mic</span></button>
-    <button type="button" data-slide="2" aria-label="Destaque Espaço livre"><img data-art="lua" style="object-position:50% 35%" alt=""><span>Espaço livre</span></button>
+    <button type="button" data-slide="1" aria-label="Destaque Cosmic Mic"><img decoding="async" data-art="mic" style="object-position:50% 62%" alt=""><span>Cosmic Mic</span></button>
+    <button type="button" data-slide="2" aria-label="Destaque Espaço livre"><img decoding="async" data-art="lua" style="object-position:50% 35%" alt=""><span>Espaço livre</span></button>
    </div>
   </section>
   <div class="dots anim" role="tablist" aria-label="Destaques"><button type="button" class="on" data-slide="0" aria-label="Destaque Cosmic Live"></button><button type="button" data-slide="1" aria-label="Destaque Cosmic Mic"></button><button type="button" data-slide="2" aria-label="Destaque Espaço livre"></button></div>
@@ -85,19 +85,19 @@
   </div>
   <div class="cards" id="cards">
    <a class="card wide anim" href="cosmic-live/" data-name="cosmic live tela ao vivo" data-app="live">
-    <img data-art="live" alt="Ícone do Cosmic Live"><div class="clfx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
+    <img decoding="async" data-art="live" alt="Ícone do Cosmic Live"><div class="clfx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
     <div class="veil"></div><span class="badge">DISPONÍVEL</span>
     <span class="save" role="button" tabindex="0" aria-label="Guardar app" title="Guardar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg></span><div class="cap"><span>TELA AO VIVO</span><b class="cromo">COSMIC <em>LIVE</em></b></div></a>
    <button class="card anim" type="button" data-name="cosmic mic celular microfone" data-app="mic" data-soon="Cosmic Mic">
-    <img data-art="mic" style="object-position:50% 68%" alt="">
+    <img decoding="async" data-art="mic" style="object-position:50% 68%" alt="">
     <div class="veil"></div><span class="badge soon">EM BREVE</span>
     <span class="save" role="button" tabindex="0" aria-label="Guardar app" title="Guardar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg></span><div class="cap"><span>CELULAR VIRA MIC</span><b>COSMIC <em>MIC</em></b></div></button>
    <button class="card anim" type="button" data-name="espaco livre em construcao" data-app="espaco" data-soon="Espaço livre">
-    <img data-art="lua" alt="">
+    <img decoding="async" data-art="lua" alt="">
     <div class="veil"></div><span class="badge soon">EM BREVE</span>
     <span class="save" role="button" tabindex="0" aria-label="Guardar app" title="Guardar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg></span><div class="cap"><span>EM CONSTRUÇÃO</span><b>ESPAÇO <em>LIVRE</em></b></div></button>
    <button class="card anim" type="button" data-name="vem ai depois" data-app="vemai" data-soon="Vem aí">
-    <img data-art="planeta" alt="">
+    <img decoding="async" data-art="planeta" alt="">
     <div class="veil"></div><span class="badge soon">EM BREVE</span>
     <span class="save" role="button" tabindex="0" aria-label="Guardar app" title="Guardar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg></span><div class="cap"><span>DEPOIS DO MIC</span><b>VEM <em>AÍ</em></b></div></button>
   </div>
@@ -156,8 +156,8 @@
  </div>
 </div>
 <div class="toast" id="toast" role="status" aria-live="polite" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="toasttexto"></span></div>
-<script src="assets.js?v=20261227r-home16"></script>
-<script src="gsap.min.js?v=20261227r-home16"></script>
-<script src="script.js?v=20261227r-home16"></script>
+<script src="assets.js?v=20261229-loop5"></script>
+<script src="gsap.min.js?v=20261229-loop5"></script>
+<script src="script.js?v=20261229-loop5"></script>
 </body>
 </html>

@@ -273,9 +273,9 @@
 
   // hero: dots + thumbs trocam destaque com transicao
   var slides = [
-    { art: 'live', eyebrow: 'TRANSMITA SUA TELA', title: '<span class="cromo">COSMIC <em>LIVE</em></span>', href: 'cosmic-live/', cta: 'Abrir agora', pos: '50% 50%', chips: ['Tela ao vivo', 'Sala com código'], pill: 'grátis · direto do navegador', alt: 'Ícone do Cosmic Live' },
-    { art: 'mic', eyebrow: 'CELULAR VIRA MICROFONE', title: 'COSMIC <em>MIC</em>', soon: 'Cosmic Mic', cta: 'Em breve', pos: '50% 62%', chips: ['Celular vira mic', 'Sem fio'], pill: 'em breve', alt: 'Arte do Cosmic Mic' },
-    { art: 'lua', eyebrow: 'EM CONSTRUÇÃO', title: 'ESPAÇO <em>LIVRE</em>', soon: 'Espaço livre', cta: 'Em breve', pos: '50% 40%', chips: ['Em construção', 'Novidade'], pill: 'em breve', alt: 'Arte do Espaço livre' }
+    { art: 'live', eyebrow: 'TRANSMITA SUA TELA', titleA: 'COSMIC ', titleB: 'LIVE', cromo: true, href: 'cosmic-live/', cta: 'Abrir agora', pos: '50% 50%', chips: ['Tela ao vivo', 'Sala com código'], pill: 'grátis · direto do navegador', alt: 'Ícone do Cosmic Live' },
+    { art: 'mic', eyebrow: 'CELULAR VIRA MICROFONE', titleA: 'COSMIC ', titleB: 'MIC', soon: 'Cosmic Mic', cta: 'Em breve', pos: '50% 62%', chips: ['Celular vira mic', 'Sem fio'], pill: 'em breve', alt: 'Arte do Cosmic Mic' },
+    { art: 'lua', eyebrow: 'EM CONSTRUÇÃO', titleA: 'ESPAÇO ', titleB: 'LIVRE', soon: 'Espaço livre', cta: 'Em breve', pos: '50% 40%', chips: ['Em construção', 'Novidade'], pill: 'em breve', alt: 'Arte do Espaço livre' }
   ];
   var slideAtual = 0;
   function vaiSlide(i) {
@@ -292,7 +292,14 @@
       img.style.objectPosition = slide.pos; hero.classList.toggle('live', i === 0);
       hero.querySelectorAll('.chips span').forEach(function (c, j) { c.textContent = slide.chips[j] || ''; });
       hero.querySelector('.herofoot .pill').textContent = slide.pill;
-      hero.querySelector('.herotitle').innerHTML = '<small>' + slide.eyebrow + '</small>' + slide.title;
+      var ht = hero.querySelector('.herotitle');
+      ht.textContent = '';
+      var sm = document.createElement('small'); sm.textContent = slide.eyebrow; ht.appendChild(sm);
+      var em = document.createElement('em'); em.textContent = slide.titleB;
+      if (slide.cromo) {
+        var sp = document.createElement('span'); sp.className = 'cromo';
+        sp.appendChild(document.createTextNode(slide.titleA)); sp.appendChild(em); ht.appendChild(sp);
+      } else { ht.appendChild(document.createTextNode(slide.titleA)); ht.appendChild(em); }
       var cta = document.getElementById('herocta');
       cta.firstChild.textContent = slide.cta + ' ';
       if (slide.href) { cta.setAttribute('href', slide.href); cta.onclick = null; }
@@ -404,7 +411,7 @@
       .from('main .top', { y: -20, autoAlpha: 0, duration: .6 }, '-=.4')
       .from('.hero', { y: 40, autoAlpha: 0, scale: .975, duration: .85 }, '-=.35')
       .from('.dots,.rowhead', { autoAlpha: 0, y: 12, duration: .5 }, '-=.4')
-      .from('.card', { y: 42, autoAlpha: 0, duration: .7, stagger: .1, clearProps: 'transform' }, '-=.3')
+      .from('.card', { y: 42, autoAlpha: 0, duration: .7, stagger: { each: .07, from: 'center' }, clearProps: 'transform' }, '-=.3')
       .add(function () { posicionaPill(true); }, '-=.45');
     gsap.to('.hero img', { scale: 1.06, duration: 8, ease: 'sine.inOut', yoyo: true, repeat: -1 });
   }
