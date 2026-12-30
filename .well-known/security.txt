@@ -1,0 +1,4 @@
+Contact: https://github.com/Cosmic-BR
+Expires: 2027-06-30T23:59:00-03:00
+Preferred-Languages: pt-BR, en
+Canonical: https://cosmic-br.github.io/.well-known/security.txt
