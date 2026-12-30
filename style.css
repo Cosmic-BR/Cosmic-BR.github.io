@@ -1,418 +1,608 @@
-/* Cosmic BR — homepage do zero (Eclipse). Tokens: DESIGN.md. Motion: CSS puro, sem GSAP. */
-:root{
-  --cosmic:#8e4ec6; --cosmic-hover:#7c3fb5; --cosmic-active:#6d349e;
-  --cosmic-text:#c9a7eb; --cosmic-soft:#b794e0;
-  --cosmic-tint:rgba(142,78,198,.14); --cosmic-tint-strong:rgba(142,78,198,.24);
-  --void:#050208; --bg:#0a0614;
-  --surface-1:#120a1f; --surface-2:#1a0f2e; --surface-3:#241540;
-  --text:#f5f0fa; --text-2:#cbbfdd; --text-3:#a89bb8; --on-cosmic:#fff;
-  --border:rgba(201,167,235,.14); --border-strong:rgba(201,167,235,.32);
-  --ring:rgba(142,78,198,.55);
-  --live:#ff4d6d; --ok:#3ddc97;
-  --r-md:12px; --r-lg:16px; --r-xl:20px; --r-pill:999px;
-  --font-display:"Space Grotesk",ui-sans-serif,system-ui,"Segoe UI",sans-serif;
-  --font-body:Inter,ui-sans-serif,system-ui,"Segoe UI",sans-serif;
-  --font-mono:ui-monospace,"Cascadia Mono",Consolas,monospace;
-  --ease-out:cubic-bezier(.16,1,.3,1);
-  --star-level:.55;
-}
-*{box-sizing:border-box}
-[hidden]{display:none !important}
-html{color-scheme:dark; overflow-x:clip}
-body{
-  margin:0; min-height:100dvh; background:var(--void); color:var(--text);
-  font-family:var(--font-body); font-size:16px; line-height:1.5;
-  -webkit-font-smoothing:antialiased; overflow-x:hidden;
-}
-::selection{background:var(--cosmic); color:var(--on-cosmic)}
-.sr-only{position:absolute; width:1px; height:1px; margin:-1px; padding:0; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; border:0}
-:focus-visible{outline:2px solid var(--ring); outline-offset:2px; border-radius:4px}
-button{font-family:inherit}
-img[data-art]:not([src]){opacity:0}
-svg{display:block; fill:none; stroke:currentColor; stroke-width:1.9; stroke-linecap:round; stroke-linejoin:round}
-
-/* ---------- céu: nebulosa + 3 camadas de estrelas sem costura + arco do planeta ---------- */
-.sky{position:fixed; inset:0; z-index:0; overflow:hidden; background:var(--void); pointer-events:none}
-.nebula{position:absolute; inset:0; background:
-  radial-gradient(58% 44% at 50% 0%, rgba(142,78,198,.20), transparent 70%),
-  radial-gradient(36% 30% at 12% 22%, rgba(142,78,198,.10), transparent 70%),
-  radial-gradient(36% 30% at 88% 18%, rgba(142,78,198,.09), transparent 70%),
-  linear-gradient(180deg, var(--bg), var(--void) 62%)}
-.stars{position:absolute; inset:0; overflow:hidden}
-.stars-tile{position:absolute; left:0; right:0; top:0; height:calc(100% + 340px);
-  background-repeat:repeat; will-change:transform}
-.stars-far{opacity:calc(var(--star-level) * .85)}
-.stars-far .stars-tile{background-size:173px 173px; animation:drift-far 43s linear infinite, twinkle 3.7s ease-in-out infinite alternate;
-  background-image:
-    radial-gradient(circle at 18px 26px, rgba(245,240,250,.85) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 74px 58px, rgba(245,240,250,.6) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 132px 14px, rgba(201,167,235,.8) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 156px 96px, rgba(245,240,250,.55) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 44px 122px, rgba(245,240,250,.7) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 104px 150px, rgba(201,167,235,.6) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 8px 162px, rgba(245,240,250,.5) 0 1px, transparent 1.6px),
-    radial-gradient(circle at 88px 104px, rgba(245,240,250,.45) 0 1px, transparent 1.6px)}
-.stars-mid{opacity:var(--star-level)}
-.stars-mid .stars-tile{background-size:241px 241px; animation:drift-mid 30s linear infinite, twinkle 5.3s ease-in-out infinite alternate;
-  background-image:
-    radial-gradient(circle at 36px 44px, rgba(245,240,250,.95) 0 1.3px, transparent 2px),
-    radial-gradient(circle at 168px 26px, rgba(201,167,235,.9) 0 1.2px, transparent 2px),
-    radial-gradient(circle at 214px 128px, rgba(245,240,250,.8) 0 1.3px, transparent 2px),
-    radial-gradient(circle at 92px 176px, rgba(245,240,250,.75) 0 1.2px, transparent 2px),
-    radial-gradient(circle at 150px 222px, rgba(201,167,235,.85) 0 1.3px, transparent 2px),
-    radial-gradient(circle at 18px 228px, rgba(245,240,250,.6) 0 1.1px, transparent 1.8px)}
-.stars-near{opacity:calc(var(--star-level) * 1.15)}
-.stars-near .stars-tile{background-size:311px 311px; animation:drift-near 22s linear infinite, twinkle 7.1s ease-in-out infinite alternate;
-  background-image:
-    radial-gradient(circle at 58px 70px, rgba(245,240,250,1) 0 1.8px, rgba(201,167,235,.35) 3px, transparent 6px),
-    radial-gradient(circle at 238px 40px, rgba(245,240,250,.95) 0 1.6px, transparent 2.6px),
-    radial-gradient(circle at 282px 196px, rgba(201,167,235,.95) 0 1.7px, rgba(201,167,235,.3) 3px, transparent 6px),
-    radial-gradient(circle at 124px 262px, rgba(245,240,250,.9) 0 1.6px, transparent 2.6px),
-    radial-gradient(circle at 24px 292px, rgba(245,240,250,.8) 0 1.4px, transparent 2.2px)}
-@keyframes drift-far{to{transform:translateY(-173px)}}
-@keyframes drift-mid{to{transform:translateY(-241px)}}
-@keyframes drift-near{to{transform:translateY(-311px)}}
-@keyframes twinkle{from{opacity:.84}to{opacity:1}}
-html.sky-paused .stars-tile{animation-play-state:paused}
-.horizon{position:absolute; left:50%; top:540px; width:240vw; height:120vw;
-  transform:translateX(-50%); border-radius:50%;
-  border:1.5px solid transparent; border-top-color:rgba(183,148,224,.5);
-  background:linear-gradient(180deg, rgba(36,21,64,.55), rgba(10,6,20,.94) 30%, var(--void) 68%);
-  box-shadow:0 -20px 64px rgba(142,78,198,.16)}
-
-/* ---------- topo ---------- */
-.topbar{position:relative; z-index:5; height:56px; padding:0 48px;
-  display:flex; align-items:center; justify-content:space-between}
-.brand{display:flex; align-items:center; gap:10px; color:var(--text); text-decoration:none; height:44px}
-.brand-mark{width:40px; height:40px; display:grid; place-items:center}
-.brand-mark img{width:34px; height:34px; object-fit:contain}
-.brand-name{font-family:var(--font-display); font-size:15px; font-weight:700; letter-spacing:.18em}
-.topnav{position:absolute; left:50%; transform:translateX(-50%); display:flex; gap:32px}
-.topnav a{position:relative; padding:10px 2px; color:var(--text-2); text-decoration:none; font-size:15px; font-weight:500;
-  transition:color 160ms ease}
-.topnav a::after{content:""; position:absolute; left:0; right:0; bottom:4px; height:2px; border-radius:2px;
-  background:var(--cosmic); transform:scaleX(0); transform-origin:left; transition:transform 180ms var(--ease-out)}
-.topnav a:hover{color:var(--text)}
-.topnav a:hover::after,.topnav a[aria-current="page"]::after{transform:scaleX(1)}
-.topnav a[aria-current="page"]{color:var(--text)}
-.top-actions{display:flex; gap:8px; margin-left:auto}
-.icon-btn{position:relative; width:40px; height:40px; padding:0; display:grid; place-items:center;
-  background:transparent; border:1px solid transparent; border-radius:var(--r-md);
-  color:var(--text-2); cursor:pointer; transition:background-color 160ms ease,color 160ms ease,border-color 160ms ease}
-.icon-btn svg{width:20px; height:20px}
-.icon-btn:hover{background:var(--cosmic-tint); color:var(--text); border-color:var(--border)}
-.icon-btn-sm{width:36px; height:36px; flex:none}
-.icon-btn-sm svg{width:18px; height:18px}
-.bookmark[aria-pressed="true"]{color:var(--cosmic-text)}
-.bookmark[aria-pressed="true"] svg{fill:currentColor}
-.count-badge{position:absolute; top:-4px; right:-4px; min-width:18px; height:18px; padding:0 5px;
-  display:grid; place-items:center; border-radius:var(--r-pill);
-  background:var(--cosmic); color:var(--on-cosmic); font-size:11px; font-weight:700; line-height:1}
-
-/* ---------- botões ---------- */
-.btn{display:inline-flex; align-items:center; justify-content:center; gap:8px;
-  height:52px; padding:0 24px; border-radius:var(--r-md); border:1px solid transparent;
-  font-size:15px; font-weight:600; line-height:1.2; text-decoration:none; cursor:pointer;
-  transition:background-color 160ms ease,transform 160ms ease,border-color 160ms ease}
-.btn-icon{width:18px; height:18px; display:grid; place-items:center; flex:none}
-.btn-icon svg{width:18px; height:18px}
-.btn-primary{background:var(--cosmic); color:var(--on-cosmic);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.4)}
-.btn-primary:hover{background:var(--cosmic-hover); transform:translateY(-1px)}
-.btn-primary:active{background:var(--cosmic-active); transform:scale(.97)}
-.btn-ghost{background:transparent; color:var(--text); border-color:var(--border-strong)}
-.btn-ghost:hover{background:var(--cosmic-tint)}
-.btn-ghost:active{transform:scale(.97)}
-.btn-small{height:40px; padding:0 16px; font-size:14px}
-.badge{display:inline-flex; align-items:center; gap:7px; height:28px; padding:0 12px; flex:none;
-  border-radius:var(--r-pill); background:var(--cosmic-tint); border:1px solid rgba(142,78,198,.35);
-  color:var(--cosmic-text); font-size:12px; font-weight:600; letter-spacing:.12em; text-transform:uppercase}
-.badge-live{background:rgba(255,77,109,.14); border-color:rgba(255,77,109,.4); color:#ff8fa5}
-.badge-dot{width:8px; height:8px; border-radius:50%; background:var(--live); animation:pulse 1.6s ease-in-out infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.35}}
-
-/* ---------- início / eclipse ---------- */
-main{position:relative; z-index:1}
-.view-inicio{display:flex; flex-direction:column; align-items:center; padding:0 0 8px}
-@media (min-width:1024px) and (min-height:700px){
-  .view-inicio{min-height:calc(100dvh - 56px)}
-  .status-strip{margin-top:auto}
-}
-.eclipse{position:relative; width:264px; height:240px; margin-top:12px; display:grid; place-items:center}
-.eclipse-halo{position:absolute; left:50%; top:50%; width:430px; height:430px; transform:translate(-50%,-50%);
-  border-radius:50%; background:radial-gradient(circle, rgba(142,78,198,.22), transparent 68%)}
-.eclipse-ring{position:absolute; left:50%; top:50%; width:232px; height:232px; transform:translate(-50%,-50%);
-  border-radius:50%; border:1.5px solid rgba(201,167,235,.4);
-  box-shadow:0 0 28px rgba(142,78,198,.20), inset 0 0 28px rgba(142,78,198,.10)}
-.eclipse-cl{position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
-  width:264px; height:264px; display:grid; place-items:center}
-.eclipse-cl img{width:264px; height:264px; object-fit:contain}
-.cl-shine{position:absolute; inset:0; overflow:hidden; opacity:0; pointer-events:none;
-  -webkit-mask-size:100% 100%; mask-size:100% 100%;
-  -webkit-mask-repeat:no-repeat; mask-repeat:no-repeat}
-.cl-shine-band{position:absolute; inset:0;
-  background:linear-gradient(105deg, transparent 42%, rgba(255,255,255,.45) 50%, transparent 58%)}
-.cl-shine.run{opacity:1}
-.cl-shine.run .cl-shine-band{animation:shine 900ms cubic-bezier(.65,0,.35,1) 1 both}
-@keyframes shine{0%{transform:translateX(-120%); opacity:0}25%{opacity:1}75%{opacity:1}100%{transform:translateX(120%); opacity:0}}
-.site-name{margin:6px 0 0; padding-left:.35em; font-family:var(--font-display);
-  font-size:30px; font-weight:700; letter-spacing:.35em; line-height:1.2; text-align:center}
-.tagline{margin:8px 0 0; font-size:15px; color:var(--text-2); text-align:center}
-
-/* painéis Live 62% / Mic 38% */
-.panels{display:grid; grid-template-columns:1.671fr 1fr; gap:20px;
-  width:min(1270px, calc(100% - 96px)); margin-top:22px}
-.panel{display:flex; flex-direction:column; gap:14px; height:280px; padding:24px;
-  background:var(--surface-1); border:1px solid var(--border); border-radius:var(--r-xl)}
-.panel-head{display:flex; align-items:center; gap:12px; min-height:36px}
-.panel-head h2{margin:0; font-family:var(--font-display); font-size:24px; font-weight:700; letter-spacing:-.01em; line-height:1.15}
-.panel-state{margin-left:auto; font-size:13px; color:var(--text-3); white-space:nowrap}
-.panel-desc{margin:0; font-size:15px; color:var(--text-2)}
-.live-middle{display:grid; grid-template-columns:1.5fr 1fr; gap:16px; flex:1; min-height:0}
-.preview{display:flex; flex-direction:column; overflow:hidden;
-  background:var(--surface-2); border:1px solid var(--border); border-radius:var(--r-md)}
-.preview-bar{height:26px; flex:none; display:flex; align-items:center; gap:6px; padding:0 10px;
-  border-bottom:1px solid var(--border)}
-.preview-bar span{width:8px; height:8px; border-radius:50%; background:var(--surface-3)}
-.preview-bar span:first-child{background:var(--cosmic)}
-.preview-bar em{margin-left:4px; font-family:var(--font-mono); font-size:11px; font-style:normal; color:var(--text-3)}
-.preview-body{flex:1; display:grid; place-items:center; align-content:center; gap:6px; padding:8px;
-  background:radial-gradient(70% 90% at 50% 0%, rgba(142,78,198,.20), transparent 72%)}
-.preview-icon{width:40px; height:40px; display:grid; place-items:center; color:var(--cosmic-text)}
-.preview-icon svg{width:34px; height:34px}
-.preview-body p{margin:0; font-size:13px; color:var(--text-2); text-align:center}
-.steps{margin:0; padding:0; list-style:none; display:flex; flex-direction:column; justify-content:center; gap:12px}
-.steps li{display:flex; align-items:center; gap:10px; font-size:14px; color:var(--text-2)}
-.steps span{width:22px; height:22px; flex:none; display:grid; place-items:center; border-radius:50%;
-  border:1px solid var(--border-strong); color:var(--cosmic-text); font-size:12px; font-weight:600}
-.panel-actions{display:flex; align-items:center; gap:12px}
-.panel-live .btn-primary{min-width:168px}
-.join-form{position:relative; flex:1; min-width:0}
-.join-form input{width:100%; height:52px; padding:0 112px 0 16px;
-  background:var(--surface-2); border:1px solid var(--border-strong); border-radius:var(--r-md);
-  color:var(--text); font-family:var(--font-mono); font-size:15px; letter-spacing:.04em}
-.join-form input::placeholder{color:var(--text-3); font-family:var(--font-body); letter-spacing:0}
-.join-form input:focus{outline:none; border-color:var(--cosmic); box-shadow:0 0 0 2px var(--ring)}
-.btn-join{position:absolute; right:6px; top:6px; height:40px; padding:0 14px; border-radius:9px;
-  background:var(--cosmic-tint-strong); color:var(--text); font-size:14px}
-.btn-join:hover{background:rgba(142,78,198,.36)}
-.btn-join .btn-icon,.btn-join .btn-icon svg{width:16px; height:16px}
-.wave{flex:1; min-height:56px; display:flex; align-items:center; gap:3px; padding:4px 2px}
-.wave span{flex:1; height:34%; border-radius:var(--r-pill); background:var(--cosmic-soft);
-  transform-origin:center; animation:wave 1.7s ease-in-out infinite alternate}
-.wave span:nth-child(2n){height:58%; background:var(--cosmic); animation-delay:-.45s}
-.wave span:nth-child(3n){height:84%; animation-delay:-.9s}
-.wave span:nth-child(4n){height:46%; animation-delay:-.25s}
-.wave span:nth-child(5n){height:98%; background:var(--cosmic-text); animation-delay:-1.2s}
-.wave span:nth-child(7n){height:66%; animation-delay:-.65s}
-@keyframes wave{from{transform:scaleY(.55)}to{transform:scaleY(1)}}
-.mic-note{font-size:13px; color:var(--text-3)}
-
-/* faixa de estado */
-.status-strip{display:flex; align-items:center; gap:20px;
-  width:min(1270px, calc(100% - 96px)); padding:14px 0 16px; font-size:13px}
-.status-now{display:flex; align-items:center; gap:8px; margin:0; color:var(--text-2); white-space:nowrap}
-.status-dot{width:8px; height:8px; border-radius:50%; background:var(--ok)}
-.saved-chips{display:flex; align-items:center; justify-content:center; gap:8px; flex:1; flex-wrap:wrap}
-.saved-chips .chips-label{color:var(--text-3)}
-.saved-chip{display:inline-flex; align-items:center; gap:7px; height:36px; padding:0 14px;
-  border-radius:var(--r-pill); background:var(--cosmic-tint); border:1px solid var(--border);
-  color:var(--text-2); font-size:13px; font-weight:500; cursor:pointer;
-  transition:background-color 160ms ease,color 160ms ease}
-.saved-chip:hover{background:var(--cosmic-tint-strong); color:var(--text)}
-.saved-chip svg{width:14px; height:14px; fill:currentColor; color:var(--cosmic-text)}
-.made-by{margin:0; color:var(--text-3); font-size:12px; white-space:nowrap}
-
-/* ---------- páginas (Apps / Amigos / Guardados) ---------- */
-.view-page{padding:36px 24px 88px}
-.page-wrap{max-width:1200px; margin:0 auto}
-.page-narrow{max-width:760px}
-.page-title{margin:0; font-family:var(--font-display); font-size:34px; font-weight:700; letter-spacing:-.015em; line-height:1.1}
-.page-title:focus{outline:none}
-.page-sub{margin:10px 0 0; color:var(--text-2); max-width:65ch}
-.apps-tools{display:flex; align-items:center; justify-content:space-between; gap:16px; flex-wrap:wrap; margin:26px 0 22px}
-.search-box{position:relative; flex:1; max-width:420px; min-width:220px}
-.search-icon{position:absolute; left:8px; top:50%; transform:translateY(-50%);
-  width:32px; height:32px; display:grid; place-items:center; color:var(--text-3); pointer-events:none}
-.search-icon svg{width:18px; height:18px}
-.search-box input{width:100%; height:48px; padding:0 16px 0 44px;
-  background:var(--surface-2); border:1px solid var(--border-strong); border-radius:var(--r-md);
-  color:var(--text); font-size:16px}
-.search-box input::placeholder{color:var(--text-3)}
-.search-box input:focus{outline:none; border-color:var(--cosmic); box-shadow:0 0 0 2px var(--ring)}
-.tabs{display:flex; gap:4px; padding:4px; background:var(--surface-1); border:1px solid var(--border); border-radius:var(--r-pill)}
-.tabs button{height:38px; padding:0 16px; border:0; border-radius:var(--r-pill);
-  background:transparent; color:var(--text-2); font-size:14px; font-weight:600; cursor:pointer;
-  transition:background-color 160ms ease,color 160ms ease}
-.tabs button[aria-selected="true"]{background:var(--cosmic-tint-strong); color:var(--text)}
-.cards{display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:20px; max-width:840px; margin-inline:auto}
-.card{position:relative; display:flex; flex-direction:column; padding:0 20px 20px;
-  background:var(--surface-1); border:1px solid var(--border); border-radius:var(--r-xl);
-  transition:background-color 200ms ease,border-color 200ms ease,transform 200ms ease}
-@media (hover:hover){.card:hover{background:var(--surface-2); border-color:var(--border-strong); transform:translateY(-2px)}}
-.card-art{height:150px; margin:0 -20px 16px; overflow:hidden; border-radius:var(--r-xl) var(--r-xl) 0 0; background:var(--surface-2)}
-.card-art img{width:100%; height:100%; object-fit:cover; object-position:center 32%; display:block}
-.card-art-logo{display:grid; place-items:center; background:radial-gradient(70% 100% at 50% 0%, rgba(142,78,198,.22), transparent 75%), var(--surface-2)}
-.card-art-logo img{width:132px; height:132px; object-fit:contain}
-.card-art-mic{display:flex; flex-direction:column; align-items:center; justify-content:center; gap:14px;
-  background:radial-gradient(70% 100% at 50% 0%, rgba(142,78,198,.22), transparent 75%), var(--surface-2)}
-.mic-ring{width:68px; height:68px; display:grid; place-items:center; border-radius:50%;
-  border:1.5px solid rgba(201,167,235,.4); background:var(--surface-1); color:var(--cosmic-text);
-  box-shadow:0 0 24px rgba(142,78,198,.20), inset 0 0 18px rgba(142,78,198,.12)}
-.mic-ring svg{width:30px; height:30px}
-.mic-wave{display:flex; align-items:center; gap:4px; height:28px}
-.mic-wave span{width:5px; height:34%; border-radius:var(--r-pill); background:var(--cosmic-soft);
-  transform-origin:center; animation:wave 1.7s ease-in-out infinite alternate}
-.mic-wave span:nth-child(2n){height:58%; background:var(--cosmic); animation-delay:-.45s}
-.mic-wave span:nth-child(3n){height:84%; animation-delay:-.9s}
-.mic-wave span:nth-child(4n){height:46%; animation-delay:-.25s}
-.mic-wave span:nth-child(5n){height:98%; background:var(--cosmic-text); animation-delay:-1.2s}
-.mic-wave span:nth-child(7n){height:66%; animation-delay:-.65s}
-.saved-thumb-mic{color:var(--cosmic-text);
-  background:radial-gradient(80% 100% at 50% 0%, rgba(142,78,198,.25), transparent 78%), var(--surface-2)}
-.saved-thumb-mic svg{width:26px; height:26px}
-.card-badge{position:absolute; top:12px; left:12px}
-.card-bookmark{position:absolute; top:10px; right:10px; background:rgba(5,2,8,.55); border-color:var(--border); color:var(--text)}
-.card h3{margin:0; font-family:var(--font-display); font-size:20px; font-weight:600}
-.card p{margin:8px 0 0; font-size:14px; color:var(--text-2); line-height:1.55}
-.chips{display:flex; flex-wrap:wrap; gap:6px; margin:14px 0 18px; padding:0; list-style:none}
-.chips li{padding:4px 10px; border-radius:var(--r-pill); background:var(--cosmic-tint);
-  color:var(--text-2); font-size:12px; font-weight:500}
-.btn-card{width:100%; height:48px; margin-top:auto}
-.empty{padding:48px 24px; text-align:center; color:var(--text-2)}
-.empty-title{margin:0 0 6px; font-family:var(--font-display); font-size:20px; font-weight:600; color:var(--text)}
-.empty p{margin:0 0 18px}
-.amigos-panel{height:auto; margin-top:26px; padding:28px; align-items:flex-start}
-.amigos-icon{width:64px; height:64px; display:grid; place-items:center; border-radius:var(--r-lg);
-  background:var(--cosmic-tint); color:var(--cosmic-text)}
-.amigos-icon svg{width:32px; height:32px}
-.amigos-text{margin:0; color:var(--text-2); max-width:60ch}
-.amigos-actions{display:flex; gap:12px; flex-wrap:wrap}
-.saved-list{margin:26px 0 0; padding:0; list-style:none; display:flex; flex-direction:column; gap:12px}
-.saved-row{display:flex; align-items:center; gap:16px; padding:14px 16px;
-  background:var(--surface-1); border:1px solid var(--border); border-radius:var(--r-lg)}
-.saved-thumb{width:56px; height:56px; flex:none; overflow:hidden; border-radius:var(--r-md); background:var(--surface-2); display:grid; place-items:center}
-.saved-thumb img{width:100%; height:100%; object-fit:cover; display:block}
-.saved-thumb-logo img{width:48px; height:48px; object-fit:contain}
-.saved-info{flex:1; min-width:0}
-.saved-info p{margin:0}
-.saved-name{font-weight:600}
-.saved-state{font-size:13px; color:var(--text-3)}
-
-/* ---------- barra inferior (mobile) ---------- */
+/* Cosmic BR — homepage v6: sem card roxo, nav viva, transicao animada, config de verdade */
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0b0a10;--panel:#14121c;--panel2:#1b1826;--line:rgba(255,255,255,.08);
+--txt:#f4f1fa;--mut:#a49db8;--pur:#8e4ec6;--pur2:#b07fe0}
+html{color-scheme:dark}
+body{background:var(--bg);color:var(--txt);font-family:"Noto Sans",system-ui,-apple-system,"Segoe UI",sans-serif;
+height:100dvh;overflow:hidden;display:grid;grid-template-columns:232px 1fr}
+button{font-family:inherit;color:inherit;background:none;border:0;cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--pur2);outline-offset:2px;border-radius:6px}
+#stars{position:fixed;inset:0;pointer-events:none;opacity:.55}
+/* ---------- sidebar / nav viva ---------- */
+aside{padding:30px 20px 24px;display:flex;flex-direction:column;position:relative;z-index:2;min-height:0}
+.logo{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.14em;font-size:19px;padding:0 12px}
+.logo svg{width:30px;height:30px}
+aside nav{margin-top:44px;display:flex;flex-direction:column;gap:6px;position:relative}
+.navpill{position:absolute;left:0;right:0;top:0;height:46px;border-radius:12px;z-index:0;
+background:rgba(142,78,198,.16);border:1px solid rgba(142,78,198,.45);
+box-shadow:inset 3px 0 0 var(--pur);opacity:0;pointer-events:none}
+aside nav a,.sys button{display:flex;align-items:center;gap:13px;color:var(--mut);text-decoration:none;
+font-size:14.5px;font-weight:600;position:relative;z-index:1;padding:12px;border-radius:12px;text-align:left;width:100%;
+transition:color .18s,background .18s}
+aside nav a svg,.sys button svg{width:19px;height:19px;stroke-width:1.8;flex:none}
+aside nav a:hover,.sys button:hover{color:var(--txt);background:rgba(255,255,255,.04)}
+aside nav a.on{color:#fff}
+aside nav a.on svg{color:var(--pur2)}
+.navcount[hidden]{display:none}
+.navcount{margin-left:auto;background:var(--pur);color:#fff;font-size:11px;font-weight:800;
+min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;padding:0 6px}
+.sp{flex:1}
+.sys{display:flex;flex-direction:column;gap:6px;margin-bottom:20px}
+.friendbox{border:1px solid var(--line);border-radius:14px;padding:16px 18px;background:rgba(255,255,255,.02);
+display:flex;justify-content:space-between;align-items:flex-end;font-size:13.5px;line-height:1.45;color:#d9d3ea;
+text-align:left;transition:border-color .18s,background .18s}
+.friendbox:hover{border-color:rgba(142,78,198,.6);background:rgba(142,78,198,.08)}
+.friendbox b{font-size:20px;font-weight:400;color:var(--mut)}
+/* ---------- main ---------- */
+main{padding:26px 38px 22px 14px;display:flex;flex-direction:column;position:relative;z-index:2;min-width:0;min-height:0}
+.top{display:flex;align-items:center;gap:16px}
+.search{width:480px;max-width:46vw;display:flex;align-items:center;gap:10px;background:var(--panel2);
+border:1px solid var(--line);border-radius:10px;padding:11px 16px;color:var(--mut);font-size:14px;
+transition:border-color .18s}
+.search:focus-within{border-color:rgba(142,78,198,.75)}
+.search svg{width:17px;height:17px;flex:none}
+.search input{flex:1;min-width:0;background:none;border:0;outline:0;color:var(--txt);font:inherit}
+.search input::placeholder{color:var(--mut)}
+.top .grow{flex:1}
+.icobtn{width:40px;height:40px;border-radius:50%;background:var(--panel2);border:1px solid var(--line);
+display:grid;place-items:center;color:#d9d3ea;flex:none;transition:border-color .18s,transform .18s}
+.icobtn:hover{border-color:rgba(142,78,198,.6);transform:translateY(-1px) rotate(24deg)}
+.icobtn svg{width:18px;height:18px}
+.user{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700}
+.avatar{width:38px;height:38px;border-radius:50%;background:var(--pur);display:grid;place-items:center;
+font-weight:800;font-size:15px;border:2px solid rgba(255,255,255,.25)}
+#view{display:flex;flex-direction:column;flex:1;min-height:0}
+/* hero largura total (card roxo removido) */
+.hero{position:relative;border-radius:18px;overflow:hidden;height:clamp(230px,40dvh,320px);
+margin-top:24px;background:#000;flex:none}
+.hero[hidden],.dots[hidden],.cards[hidden],.rowhead[hidden]{display:none}
+.hero img{width:100%;height:100%;object-fit:cover;object-position:64% 42%;display:block;will-change:transform}
+.hero .veil{position:absolute;inset:0;background:linear-gradient(90deg,rgba(5,4,10,.74),transparent 58%),
+linear-gradient(0deg,rgba(5,4,10,.58),transparent 48%)}
+.chips{position:absolute;top:18px;left:20px;display:flex;gap:9px}
+.chips span{background:rgba(10,8,18,.55);backdrop-filter:blur(4px);border:1px solid rgba(255,255,255,.14);
+padding:6px 13px;border-radius:999px;font-size:12.5px;font-weight:600}
+.herotitle{position:absolute;left:28px;bottom:78px;font-size:58px;font-weight:900;letter-spacing:.01em;
+line-height:.95;text-shadow:0 4px 24px rgba(0,0,0,.6)}
+.herotitle em{font-style:normal;color:var(--pur2)}
+.herotitle small{display:block;font-size:13px;font-weight:700;letter-spacing:.34em;color:#e7def7;margin-bottom:7px}
+.herofoot{position:absolute;left:26px;bottom:22px;display:flex;align-items:center;gap:14px}
+.ctabtn{display:inline-flex;align-items:center;gap:9px;background:var(--pur);color:#fff;
+border-radius:11px;padding:12px 20px;font-size:14.5px;font-weight:700;text-decoration:none;
+transition:background .18s,transform .12s}
+.ctabtn:hover{background:#9d5fd6}
+.ctabtn:active{transform:scale(.97)}
+.ctabtn svg{width:17px;height:17px}
+.herofoot .pill{background:rgba(10,8,18,.6);border:1px solid rgba(255,255,255,.14);border-radius:999px;
+padding:6px 13px;font-size:12.5px;font-weight:600}
+.thumbs{position:absolute;right:20px;bottom:20px;display:flex;gap:12px}
+.thumbs button{position:relative;width:132px;height:76px;border-radius:13px;overflow:hidden;padding:0;
+border:1px solid rgba(255,255,255,.18);display:block;text-align:left}
+.thumbs img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .45s cubic-bezier(.23,1,.32,1)}
+.thumbs button:hover img{transform:scale(1.07)}
+.thumbs span{position:absolute;left:10px;bottom:8px;font-size:11.5px;font-weight:800;letter-spacing:.04em;
+text-shadow:0 2px 10px rgba(0,0,0,.8)}
+.dots{display:flex;justify-content:center;gap:7px;margin:15px 0 2px}
+.dots button{width:7px;height:7px;border-radius:99px;background:#3a3550;padding:0;transition:width .3s,background .3s}
+.dots button.on{width:26px;background:var(--pur)}
+/* amigos */
+.amigospanel{margin-top:24px;border:1px solid var(--line);border-radius:18px;padding:30px 32px;
+background:rgba(255,255,255,.02);max-width:640px}
+.amigospanel h2{font-size:24px;font-weight:800}
+.amigospanel p{margin-top:12px;color:#d9d3ea;font-size:14.5px;line-height:1.6}
+.amigosacoes{display:flex;gap:12px;margin-top:22px;flex-wrap:wrap}
+.amigosnota{color:var(--mut)!important;font-size:13px!important}
+.ghostbtn{border:1px solid rgba(142,78,198,.55);color:#e7def7;border-radius:11px;padding:12px 18px;
+font-size:14px;font-weight:700;transition:background .18s,transform .12s}
+.ghostbtn:hover{background:rgba(142,78,198,.14)}
+.ghostbtn:active{transform:scale(.97)}
+/* fileira */
+.rowhead{display:flex;justify-content:space-between;align-items:baseline;margin:12px 2px 14px}
+.rowhead h2{font-size:16.5px;font-weight:700}
+.rowhead button{font-size:12.5px;color:var(--mut);font-weight:600;transition:color .18s}
+.rowhead button:hover{color:var(--txt)}
+.cards{display:grid;grid-template-columns:1.92fr 1fr 1fr 1fr;gap:18px;flex:1;min-height:0}
+.cards.solo{grid-template-columns:repeat(auto-fill,minmax(220px,340px));align-content:start}
+.cards.solo .card{height:250px}
+.card{position:relative;border-radius:16px;overflow:hidden;background:#000;min-height:140px;
+display:block;text-align:left;text-decoration:none;padding:0;width:100%}
+.card[hidden]{display:none}
+.card img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .45s cubic-bezier(.23,1,.32,1)}
+.card:hover img{transform:scale(1.05)}
+.card .veil{position:absolute;inset:0;background:linear-gradient(0deg,rgba(5,4,10,.78),transparent 52%)}
+.card .cap{position:absolute;left:18px;bottom:15px;right:14px}
+.card .cap b{display:block;font-size:19px;font-weight:900;letter-spacing:.02em;line-height:1.05}
+.card .cap b em{font-style:normal;color:var(--pur2)}
+.card .cap span{font-size:11.5px;font-weight:700;letter-spacing:.18em;color:#cfc6e6}
+.card .badge{position:absolute;top:14px;left:14px;background:var(--pur);color:#fff;font-size:10.5px;
+font-weight:800;letter-spacing:.14em;padding:5px 10px;border-radius:7px}
+.card .badge.soon{background:rgba(10,8,18,.65);border:1px solid rgba(255,255,255,.2)}
+.card .save{position:absolute;top:12px;right:12px;width:34px;height:34px;border-radius:50%;
+background:rgba(10,8,18,.6);border:1px solid rgba(255,255,255,.2);display:grid;place-items:center;color:#d9d3ea;z-index:2}
+.card .save svg{width:16px;height:16px}
+.card .save.on{background:var(--pur);color:#fff;border-color:var(--pur)}
+.card .save.on svg{fill:#fff}
+.nada{color:var(--mut);font-size:14px;padding:18px 2px}
 .bottomnav{display:none}
-
-/* ---------- modal config/ajuda ---------- */
-.modal{width:min(560px, calc(100vw - 32px)); max-height:calc(100dvh - 48px); overflow:auto;
-  padding:0; background:var(--surface-1); color:var(--text);
-  border:1px solid var(--border-strong); border-radius:var(--r-xl)}
-.modal::backdrop{background:rgba(5,2,8,.74)}
-.modal-head{position:sticky; top:0; display:flex; align-items:center; justify-content:space-between; gap:12px;
-  padding:16px 20px; background:var(--surface-1); border-bottom:1px solid var(--border)}
-.modal-tabs{display:flex; gap:4px; padding:4px; background:var(--surface-2); border:1px solid var(--border); border-radius:var(--r-pill)}
-.modal-tabs button{height:38px; padding:0 16px; border:0; border-radius:var(--r-pill);
-  background:transparent; color:var(--text-2); font-size:14px; font-weight:600; cursor:pointer}
-.modal-tabs button[aria-selected="true"]{background:var(--cosmic-tint-strong); color:var(--text)}
-.modal-pane{padding:20px}
-.pane-sub{margin:0 0 8px; color:var(--text-2); font-size:14px}
-.config-row{display:flex; align-items:center; justify-content:space-between; gap:20px;
-  padding:16px 0; border-bottom:1px solid var(--border)}
-.config-label{margin:0; font-weight:600}
-.config-help{margin:3px 0 0; font-size:13px; color:var(--text-3)}
-.switch{position:relative; width:52px; height:30px; flex:none; padding:0; cursor:pointer;
-  border-radius:var(--r-pill); border:1px solid var(--border-strong); background:var(--surface-3);
-  transition:background-color 160ms ease}
-.switch-thumb{position:absolute; left:2px; top:50%; width:24px; height:24px; border-radius:50%;
-  background:var(--text-2); transform:translateY(-50%); transition:transform 180ms var(--ease-out),background-color 160ms ease}
-.switch[aria-checked="true"]{background:var(--cosmic); border-color:var(--cosmic)}
-.switch[aria-checked="true"] .switch-thumb{background:#fff; transform:translate(22px,-50%)}
-.range-wrap{display:flex; align-items:center; gap:12px}
-.range-wrap input[type="range"]{width:150px; accent-color:var(--cosmic)}
-.range-wrap output{min-width:28px; text-align:right; font-family:var(--font-mono); font-size:14px; color:var(--text-2)}
-.config-foot{display:flex; justify-content:flex-end; padding-top:18px}
-.modal-pane details{border-bottom:1px solid var(--border); padding:14px 0}
-.modal-pane summary{cursor:pointer; font-weight:600}
-.modal-pane details p{margin:8px 0 0; color:var(--text-2); font-size:14px; line-height:1.6}
-
-/* ---------- toast ---------- */
-.toast{position:fixed; left:50%; bottom:84px; transform:translateX(-50%); z-index:20;
-  max-width:calc(100vw - 32px); margin:0; padding:12px 18px; text-align:center;
-  background:var(--surface-3); border:1px solid var(--border-strong); border-radius:var(--r-md);
-  font-size:14px; box-shadow:0 8px 24px rgba(0,0,0,.45)}
-
-/* ---------- entrada (uma vez, clicável desde o 1º frame) ---------- */
-@keyframes rise{from{opacity:0; transform:translateY(14px)}}
-.topbar{animation:rise 480ms var(--ease-out) 380ms backwards}
-.eclipse{animation:rise 700ms var(--ease-out) 60ms backwards}
-.site-name{animation:rise 560ms var(--ease-out) 200ms backwards}
-.tagline{animation:rise 560ms var(--ease-out) 280ms backwards}
-.panels{animation:rise 560ms var(--ease-out) 380ms backwards}
-.status-strip{animation:rise 480ms var(--ease-out) 500ms backwards}
-
-/* interruptor de animações desligado: estado final direto, nada some */
-html.no-anim *, html.no-anim *::before, html.no-anim *::after{
-  animation:none !important; transition:none !important}
-html.no-anim .cl-shine{display:none}
-
-/* ---------- tablet ---------- */
-@media (max-width:1023px){
-  .cards{grid-template-columns:repeat(2,1fr)}
-  .panels{grid-template-columns:1fr; width:min(760px, calc(100% - 48px))}
-  .panel{height:auto; min-height:260px}
-  .status-strip{width:min(760px, calc(100% - 48px))}
-  .horizon{top:600px}
+.mlogo{display:none;align-items:center;gap:8px;font-weight:800;letter-spacing:.14em;margin-bottom:14px}
+.mlogo svg{width:26px;height:26px}
+/* modal config/ajuda */
+.backdrop{position:fixed;inset:0;z-index:30;background:rgba(4,3,8,.66);backdrop-filter:blur(3px);
+display:grid;place-items:center;padding:18px}
+.backdrop[hidden]{display:none}
+.modal{width:min(440px,100%);background:#171423;border:1px solid rgba(142,78,198,.4);border-radius:18px;
+padding:24px;box-shadow:0 30px 70px rgba(0,0,0,.6)}
+.modalhead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.modalhead h2{font-size:19px;font-weight:800}
+.cfgrow{display:flex;justify-content:space-between;align-items:center;gap:18px;padding:16px 2px;
+border-bottom:1px solid var(--line);cursor:pointer}
+.cfgrow b{font-size:14.5px;display:block}
+.cfgrow small{color:var(--mut);font-size:12.5px;display:block;margin-top:3px;line-height:1.4}
+.cfgrow input[type=checkbox]{position:absolute;opacity:0;pointer-events:none}
+.switch{flex:none;width:48px;height:27px;border-radius:99px;background:#332d47;position:relative;transition:background .2s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;
+background:#cfc6e6;transition:transform .22s cubic-bezier(.23,1,.32,1),background .2s}
+.cfgrow input:checked+.switch{background:var(--pur)}
+.cfgrow input:checked+.switch::after{transform:translateX(21px);background:#fff}
+.cfgrow input[type=range]{accent-color:var(--pur);width:140px;flex:none}
+.cfgnote{color:var(--mut);font-size:12.5px;margin-top:16px}
+#modalajuda p{color:#d9d3ea;font-size:14px;line-height:1.65;margin-top:12px}
+.toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:40;
+background:#1e1930;border:1px solid rgba(142,78,198,.55);color:var(--txt);
+padding:12px 20px;border-radius:12px;font-size:14px;font-weight:600;
+box-shadow:0 16px 40px rgba(0,0,0,.55);max-width:min(92vw,480px);text-align:center}
+@media(max-height:700px) and (min-width:641px){
+ aside{padding-top:22px}aside nav{margin-top:30px}.sys{margin-bottom:14px}
+ main{padding-top:18px}.hero{margin-top:16px;height:clamp(200px,36dvh,260px)}
+ .dots{margin-top:10px}.rowhead{margin:8px 2px 10px}
+ .herotitle{font-size:46px;bottom:70px}.thumbs button{width:112px;height:64px}
 }
-/* ---------- mobile ---------- */
-@media (max-width:720px){
-  .topbar{height:52px; padding:0 20px}
-  .topnav,.only-desktop{display:none}
-  .brand-name{font-size:14px}
-  .eclipse{width:200px; height:184px; margin-top:8px}
-  .eclipse-ring{width:172px; height:172px}
-  .eclipse-halo{width:320px; height:320px}
-  .eclipse-cl,.eclipse-cl img{width:200px; height:200px}
-  .site-name{font-size:24px}
-  .tagline{font-size:14px; padding:0 20px}
-  .panels{width:calc(100% - 40px); margin-top:20px; gap:16px}
-  .panel{padding:20px; min-height:0}
-  .panel-head h2{font-size:20px}
-  .panel-state{display:none}
-  .live-middle{display:flex; flex-direction:column; gap:14px}
-  .preview{height:124px; flex:none}
-  .steps{flex-direction:row; justify-content:space-between; gap:8px}
-  .steps li{flex-direction:column; gap:6px; font-size:12.5px; text-align:center}
-  .panel-actions{flex-direction:column; align-items:stretch}
-  .panel-live .btn-primary{min-width:0; width:100%}
-  .join-form{width:100%}
-  .panel-mic .panel-actions{flex-direction:row; align-items:center}
-  .wave{height:72px; flex:none}
-  .status-strip{width:calc(100% - 40px); flex-direction:column; align-items:flex-start; gap:10px; padding-bottom:96px}
-  .saved-chips{justify-content:flex-start}
-  .view-page{padding:28px 20px 104px}
-  .page-title{font-size:28px}
-  .cards{grid-template-columns:1fr}
-  .apps-tools{flex-direction:column; align-items:stretch}
-  .search-box{max-width:none}
-  .tabs{align-self:flex-start}
-  .amigos-actions{flex-direction:column; align-items:stretch; width:100%}
-  .toast{bottom:88px}
-  .bottomnav{position:fixed; left:0; right:0; bottom:0; z-index:10;
-    display:flex; padding-bottom:env(safe-area-inset-bottom);
-    background:var(--bg); border-top:1px solid var(--border)}
-  .bottomnav button{flex:1; height:64px; padding:6px 0 4px; display:flex; flex-direction:column;
-    align-items:center; justify-content:center; gap:3px;
-    background:transparent; border:0; color:var(--text-3); font-size:10px; font-weight:500; cursor:pointer}
-  .bottomnav button[aria-current="page"]{color:var(--cosmic-text)}
-  .bn-icon{width:36px; height:28px; display:grid; place-items:center}
-  .bn-icon svg{width:22px; height:22px}
-  .horizon{top:620px; width:260vw; height:130vw}
-  .range-wrap input[type="range"]{width:110px}
+@media(max-width:640px){
+ body{display:block;height:auto;min-height:100dvh;overflow:auto}
+ aside{display:none}
+ main{padding:18px 16px 92px}
+ .mlogo{display:flex}
+ .search{max-width:none;width:auto;flex:1;min-width:0}
+ .top{gap:10px}.top .grow{display:none}
+ .user b{display:none}
+ .hero{height:250px;margin-top:16px}
+ .hero .veil{background:linear-gradient(90deg,rgba(5,4,10,.82),transparent 72%),linear-gradient(0deg,rgba(5,4,10,.74),transparent 58%)}
+ .chips{top:12px;left:12px;gap:6px}
+ .chips span{padding:5px 10px;font-size:11.5px}
+ .herotitle{font-size:38px;bottom:76px;left:18px}
+ .herofoot{left:16px;bottom:16px;gap:10px}
+ .herofoot .pill{display:none}
+ .thumbs{display:none}
+ .cards{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px;flex:none}
+ .cards.solo{display:grid;grid-template-columns:1fr 1fr;overflow:visible}
+ .cards.solo .card{height:200px}
+ .card{flex:0 0 62%;height:230px;scroll-snap-align:start}
+ .card.wide{flex-basis:86%}
+ .amigospanel{padding:24px 20px}
+ .bottomnav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:5;background:rgba(16,14,24,.96);
+  border-top:1px solid var(--line);padding:10px 8px calc(10px + env(safe-area-inset-bottom));
+  justify-content:space-around}
+ .bottomnav a,.bottomnav button{display:flex;flex-direction:column;align-items:center;gap:3px;color:var(--mut);
+  text-decoration:none;font-size:10.5px;font-weight:700;position:relative;padding:2px 6px;border-radius:10px}
+ .bottomnav a.on{color:var(--pur2)}
+ .bottomnav a.on::before{content:"";position:absolute;top:-11px;left:50%;transform:translateX(-50%);
+  width:26px;height:3px;border-radius:2px;background:var(--pur)}
+ .bottomnav svg{width:21px;height:21px}
+ .toast{bottom:96px}
 }
-@media (max-width:380px){
-  .brand-name{display:none}
-  .tabs button{padding:0 12px}
-  .panel-head{gap:8px}
-  .panel-head h2{font-size:18px; white-space:nowrap}
-  .badge{padding:0 9px}
-  .steps li{font-size:11.5px}
+/* Quem desliga animacao e o interruptor em Configuracoes (.no-anim),
+   nao o reduced-motion do Windows: ele matava tudo em silencio. */
+body.no-anim *,body.no-anim *::before,body.no-anim *::after{
+ transition:none!important;animation:none!important}
+/* Fallback nativo sem GSAP: entrada, hover, respiro do hero e pill animados */
+@keyframes entra{from{opacity:0;transform:translateY(34px)}to{opacity:1;transform:none}}
+@keyframes respira{from{transform:scale(1)}to{transform:scale(1.06)}}
+body.no-gsap:not(.no-anim) .anim{animation:entra .75s cubic-bezier(.23,1,.32,1) backwards}
+body.no-gsap:not(.no-anim) aside .anim{animation-delay:calc(var(--i,0)*60ms)}
+body.no-gsap:not(.no-anim) .hero{animation-delay:.15s}
+body.no-gsap:not(.no-anim) .card{animation-delay:calc(.3s + var(--i,0)*90ms)}
+body.no-gsap:not(.no-anim) .hero img{animation:respira 8s ease-in-out infinite alternate}
+body.no-gsap .card,body.no-gsap .thumbs button{
+ transition:transform .3s cubic-bezier(.23,1,.32,1),box-shadow .3s}
+body.no-gsap:not(.no-anim) .card:hover,body.no-gsap:not(.no-anim) .thumbs button:hover{
+ transform:translateY(-6px);box-shadow:0 14px 34px rgba(0,0,0,.5),0 0 0 1.5px rgba(142,78,198,.75)}
+body.no-gsap:not(.no-anim) .card:hover img{transform:scale(1.05)}
+body.no-gsap .navpill{transition:transform .45s cubic-bezier(.65,0,.35,1),height .45s,opacity .3s}
+
+/* ---------- v8: lista do video (sidebar recolhivel, perfil, popover, toast, tabs, empty) ---------- */
+body{transition:grid-template-columns .38s cubic-bezier(.65,0,.35,1)}
+body.no-anim{transition:none}
+aside{z-index:6}
+.logorow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.recolher{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;color:var(--mut);
+border:1px solid transparent;flex:none;transition:color .18s,background .18s,border-color .18s}
+.recolher:hover{color:var(--txt);background:rgba(255,255,255,.05);border-color:var(--line)}
+.recolher svg{width:17px;height:17px;transition:transform .38s cubic-bezier(.65,0,.35,1)}
+.logo span,.navlabel{white-space:nowrap;transition:opacity .22s,transform .3s}
+aside nav a,aside .sys button{transition:color .18s,background .18s,padding .3s}
+html.colapsada body{grid-template-columns:76px 1fr}
+html.colapsada aside{padding:30px 14px 24px}
+html.colapsada .logorow{flex-direction:column;gap:14px}
+html.colapsada .logo{padding:0}
+html.colapsada .logo span,html.colapsada .navlabel{opacity:0;transform:translateX(-6px);
+width:0;overflow:hidden;pointer-events:none}
+html.colapsada .recolher svg{transform:rotate(180deg)}
+html.colapsada aside nav a,html.colapsada .sys button{justify-content:center;padding:12px 0;gap:0}
+html.colapsada .navcount{position:absolute;top:4px;right:4px;margin:0;min-width:17px;height:17px;
+font-size:10px;padding:0 4px}
+html.colapsada .friendbox{justify-content:center;padding:14px 0}
+html.colapsada .friendbox span{display:none}
+/* tooltip so no modo recolhido */
+html.colapsada [data-tip]{position:relative}
+html.colapsada [data-tip]::after{content:attr(data-tip);position:absolute;left:calc(100% + 14px);top:50%;
+transform:translate(-4px,-50%);background:#1e1930;border:1px solid rgba(142,78,198,.5);color:var(--txt);
+font-size:12.5px;font-weight:700;padding:6px 11px;border-radius:8px;white-space:nowrap;z-index:20;
+opacity:0;pointer-events:none;transition:opacity .18s,transform .18s;box-shadow:0 10px 26px rgba(0,0,0,.5)}
+html.colapsada [data-tip]:hover::after,html.colapsada [data-tip]:focus-visible::after{
+opacity:1;transform:translate(0,-50%)}
+/* perfil clicavel */
+.user{padding:5px 8px 5px 5px;border-radius:99px;border:1px solid transparent;
+transition:background .18s,border-color .18s}
+.user:hover{background:rgba(255,255,255,.04);border-color:var(--line)}
+.user .chev{width:15px;height:15px;color:var(--mut);transition:transform .25s}
+.user[aria-expanded="true"] .chev{transform:rotate(180deg)}
+.user[aria-expanded="true"]{background:rgba(142,78,198,.12);border-color:rgba(142,78,198,.45)}
+/* popovers (simples, nao bloqueante) */
+.popover{position:fixed;z-index:35;width:264px;background:#171423;border:1px solid rgba(142,78,198,.45);
+border-radius:16px;padding:10px;box-shadow:0 24px 60px rgba(0,0,0,.62);transform-origin:top right}
+.popover[hidden]{display:none}
+.popover h4{font-size:13px;font-weight:800;letter-spacing:.06em;color:var(--mut);
+text-transform:uppercase;padding:6px 10px 2px}
+.pophead{display:flex;align-items:center;gap:11px;padding:8px 10px 12px;border-bottom:1px solid var(--line);
+margin-bottom:8px}
+.pophead b{display:block;font-size:15px}
+.pophead small{color:var(--mut);font-size:12px}
+.popover [role="menuitem"]{display:flex;align-items:center;gap:11px;width:100%;text-align:left;
+padding:11px 10px;border-radius:10px;font-size:14px;font-weight:600;color:#e7def7;text-decoration:none;
+transition:background .15s}
+.popover [role="menuitem"]:hover{background:rgba(142,78,198,.14)}
+.popover [role="menuitem"] svg{width:17px;height:17px;color:var(--pur2);flex:none}
+.popover .navcount{margin-left:auto}
+.popover .cfgrow{padding:13px 10px}
+.popover .cfgrow:last-of-type{border-bottom:0}
+.popfull{width:100%;text-align:left;padding:11px 10px;border-radius:10px;font-size:13.5px;font-weight:700;
+color:var(--pur2);border-top:1px solid var(--line);margin-top:4px;transition:background .15s}
+.popfull:hover{background:rgba(142,78,198,.14)}
+/* tabs de Apps (segmented com pill deslizante) */
+.tabs{position:relative;display:inline-flex;gap:2px;background:var(--panel2);border:1px solid var(--line);
+border-radius:11px;padding:3px;margin:2px 0 14px;align-self:flex-start}
+.tabs[hidden]{display:none}
+.tabpill{position:absolute;top:3px;left:3px;height:calc(100% - 6px);border-radius:8px;
+background:var(--pur);z-index:0;pointer-events:none}
+.tabs button{position:relative;z-index:1;padding:7px 16px;border-radius:8px;font-size:13px;font-weight:700;
+color:var(--mut);transition:color .2s;white-space:nowrap}
+.tabs button:hover{color:var(--txt)}
+.tabs button.on{color:#fff}
+/* empty states desenhados */
+.nada{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;
+border:1px dashed rgba(142,78,198,.4);border-radius:18px;padding:44px 24px;margin-top:4px;
+background:rgba(255,255,255,.015)}
+.nada[hidden]{display:none}
+.nadaarte{width:74px;height:74px;border-radius:50%;background:rgba(142,78,198,.13);
+border:1px solid rgba(142,78,198,.4);display:grid;place-items:center;margin-bottom:8px}
+.nadaico{width:32px;height:32px;color:var(--pur2);stroke-width:1.6}
+.nadaico[hidden]{display:none}
+.nada h3{font-size:17px;font-weight:800}
+.nada p{color:var(--mut);font-size:13.5px;max-width:340px;line-height:1.55}
+.nada .ctabtn{margin-top:14px;padding:11px 18px;font-size:13.5px}
+/* toast discreto com check */
+.toast{display:flex;align-items:center;gap:10px}
+.toast[hidden]{display:none}
+.toast svg{width:16px;height:16px;color:var(--pur2);flex:none;stroke-width:2.6}
+@media(max-width:640px){
+ .popover{width:min(264px,calc(100vw - 24px))}
+ .tabs{max-width:100%;overflow-x:auto}
+ .nada{padding:34px 18px}
 }
+/* tribunal v8: correcoes */
+.popover{width:280px}
+.popover .cfgrow b{white-space:nowrap;font-size:13.5px}
+.popover .cfgrow input[type=range]{width:108px}
+.nada h3{color:var(--txt)}
+@media(max-width:640px){.user .chev{display:none}.user{padding:0}}
+
+/* home9: icone CL aprovado do Cosmic Live — arte inteira (contain), estrelas
+   passando em volta e brilho lento; um movimento manda (motion-direcao-e-timing) */
+.hero.live img{object-fit:contain;object-position:82% 50%}
+.hero.live .veil{background:linear-gradient(90deg,rgba(5,4,10,.72),transparent 46%),linear-gradient(0deg,rgba(5,4,10,.5),transparent 42%)}
+.card.wide img{object-fit:contain;object-position:80% 50%}
+.clfx{position:absolute;inset:0;overflow:hidden;pointer-events:none;opacity:0;transition:opacity .6s}
+.hero.live .clfx,.card.wide .clfx{opacity:1}
+/* estrelas a deriva: duas camadas de pontos deslizando devagar */
+.clfx::before{content:"";position:absolute;inset:-40px;
+ background-image:radial-gradient(1.6px 1.6px at 18% 30%,#fff,transparent 60%),radial-gradient(1.2px 1.2px at 62% 18%,#dcd2ff,transparent 60%),radial-gradient(2px 2px at 84% 42%,#fff,transparent 60%),radial-gradient(1.2px 1.2px at 72% 74%,#cfc6e6,transparent 60%),radial-gradient(1.6px 1.6px at 44% 82%,#fff,transparent 60%),radial-gradient(1.2px 1.2px at 92% 80%,#dcd2ff,transparent 60%),radial-gradient(1.4px 1.4px at 55% 55%,#fff,transparent 60%),radial-gradient(1.2px 1.2px at 30% 64%,#cfc6e6,transparent 60%);
+ animation:clderiva 26s linear infinite alternate}
+@keyframes clderiva{from{transform:translate3d(-14px,4px,0)}to{transform:translate3d(14px,-6px,0)}}
+/* passagem de brilho sobre o icone: banda fina, uma vez, pausa longa */
+.clfx::after{content:"";position:absolute;top:-30%;bottom:-30%;width:34%;left:38%;
+ background:linear-gradient(105deg,transparent,rgba(255,255,255,.13) 45%,rgba(220,210,255,.2) 52%,transparent 62%);
+ transform:translateX(-260%) skewX(-12deg);animation:clbrilho 9s ease-in-out infinite}
+@keyframes clbrilho{0%,58%{transform:translateX(-260%) skewX(-12deg)}82%,100%{transform:translateX(340%) skewX(-12deg)}}
+/* sparkles de 4 pontas piscando em volta do icone */
+.clfx i{position:absolute;width:15px;height:15px;background:#fff;
+ clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+ opacity:0;animation:clpisca 4.6s ease-in-out infinite}
+.clfx i:nth-child(1){right:31%;top:16%}
+.clfx i:nth-child(2){right:9%;top:30%;width:11px;height:11px;animation-delay:1.4s}
+.clfx i:nth-child(3){right:24%;bottom:18%;width:12px;height:12px;animation-delay:2.6s}
+.clfx i:nth-child(4){right:5%;bottom:34%;width:9px;height:9px;animation-delay:.7s}
+.clfx i:nth-child(5){right:40%;top:52%;width:9px;height:9px;animation-delay:3.5s}
+@keyframes clpisca{0%,100%{opacity:0;transform:scale(.4) rotate(0deg)}12%{opacity:.95;transform:scale(1) rotate(25deg)}26%{opacity:0;transform:scale(.4) rotate(50deg)}}
+@media (max-width:760px){.hero.live img{object-position:122% 42%}.card.wide img{object-position:84% 50%}}
+
+/* home10: correcoes da print do Goenji — card/hero preenchidos de estrelas
+   (sem faixa preta morta), estrelas PASSANDO em parallax e nome COSMIC LIVE
+   em lettering cromado afiado (referencia katakana azul dele).
+   Cromo = bandas duras claro->escuro com horizonte escuro (logo-cromada-y2k),
+   nunca gradiente suave. Um movimento manda; interruptor .no-anim mata tudo. */
+
+/* fundo de estrelas cobrindo hero e card inteiros, deslizando sem costura */
+.hero.live,.card.wide{background-color:#040309;
+ background-image:
+  radial-gradient(1.5px 1.5px at 24px 38px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 96px 150px,#cfd8ff,transparent 70%),
+  radial-gradient(1.8px 1.8px at 168px 64px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 228px 196px,#e6dcff,transparent 70%),
+  radial-gradient(1.2px 1.2px at 58px 238px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 140px 262px,#b9c8ff,transparent 70%),
+  radial-gradient(1.4px 1.4px at 258px 108px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 196px 24px,#e6dcff,transparent 70%),
+  radial-gradient(1.1px 1.1px at 36px 128px,#fff,transparent 70%),
+  radial-gradient(1.6px 1.6px at 118px 92px,#dfe8ff,transparent 70%);
+ background-size:280px 280px;background-repeat:repeat;
+ animation:ceupassa 20s linear infinite}
+@keyframes ceupassa{from{background-position:0 0}to{background-position:-280px 280px}}
+/* a arte quadrada funde no fundo: bordas do preto somem, CL intocado no meio */
+.hero.live img,.card.wide img{
+ -webkit-mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent),linear-gradient(0deg,transparent,#000 10%,#000 90%,transparent);
+ -webkit-mask-composite:source-in;
+ mask-image:linear-gradient(90deg,transparent,#000 13%,#000 87%,transparent),linear-gradient(0deg,transparent,#000 10%,#000 90%,transparent);
+ mask-composite:intersect}
+/* segunda camada de estrelas maiores passando na frente, parallax contrario */
+.clfx::before{inset:0;
+ background-image:
+  radial-gradient(2.2px 2.2px at 70px 90px,#fff,transparent 70%),
+  radial-gradient(1.7px 1.7px at 300px 210px,#dfe8ff,transparent 70%),
+  radial-gradient(2px 2px at 190px 360px,#fff,transparent 70%),
+  radial-gradient(1.6px 1.6px at 410px 60px,#e6dcff,transparent 70%),
+  radial-gradient(1.8px 1.8px at 120px 430px,#fff,transparent 70%),
+  radial-gradient(1.5px 1.5px at 380px 320px,#cfd8ff,transparent 70%);
+ background-size:460px 460px;background-repeat:repeat;
+ animation:ceupassa2 30s linear infinite}
+@keyframes ceupassa2{from{background-position:0 0}to{background-position:460px 460px}}
+
+/* lettering cromado afiado do nome (hero + card), estilo da referencia dele */
+.cromo{position:relative;display:inline-block;font-style:italic;
+ transform:skewX(-7deg);letter-spacing:.015em;
+ background:linear-gradient(180deg,#ffffff 0%,#eaf6ff 14%,#a9d6ff 30%,#3d8bff 44%,#0a1e5e 50%,#f4fbff 54%,#8fd0ff 66%,#1c56d8 82%,#cfeaff 96%,#ffffff 100%);
+ -webkit-background-clip:text;background-clip:text;
+ -webkit-text-fill-color:transparent;color:transparent;
+ -webkit-text-stroke:1px rgba(190,225,255,.4);
+ filter:drop-shadow(0 2px 0 rgba(4,8,36,.95)) drop-shadow(0 0 16px rgba(70,130,255,.28))}
+.cromo em{font-style:italic;color:transparent;-webkit-text-fill-color:transparent}
+.card .cap b.cromo{font-size:22px}
+.cromo::after{content:"";position:absolute;top:-.32em;right:-.55em;width:.34em;height:.34em;
+ background:#fff;clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%);
+ animation:clpisca 4.6s ease-in-out infinite}
+@media (max-width:760px){.card .cap b.cromo{font-size:20px}}
+/* veu mais leve no slide live: estrela aparece tambem do lado do titulo */
+.hero.live .veil{background:linear-gradient(90deg,rgba(5,4,10,.42),transparent 58%),linear-gradient(0deg,rgba(5,4,10,.38),transparent 42%)}
+
+/* home11: TUDO do Cosmic Live na identidade da imagem dele (CL cromado
+   prata/azul sobre preto estrelado) — fonte cromada, animacao cromada e
+   cores da imagem; sai o roxo dos elementos do Cosmic Live. Resto do site
+   (tema roxo, Mic, Espaco livre, sidebar) intocado. Cromo = bandas duras
+   com horizonte escuro (logo-cromada-y2k); brilho uma passagem com pausa
+   longa (motion-direcao-e-timing); .no-anim mata tudo. */
+/* texto cromado pequeno (eyebrow hero + rotulo do card) */
+.hero.live .herotitle small,.card.wide .cap span{
+ font-style:italic;transform:skewX(-7deg);display:inline-block;
+ background:linear-gradient(180deg,#ffffff 0%,#d9efff 26%,#7db9ff 44%,#0a2a6e 52%,#eaf6ff 58%,#8fc6ff 78%,#ffffff 100%);
+ -webkit-background-clip:text;background-clip:text;
+ -webkit-text-fill-color:transparent;color:transparent;
+ filter:drop-shadow(0 1px 0 rgba(2,6,24,.95))}
+/* chips e selo gratis: vidro escuro, borda e texto prata/azul */
+.hero.live .chips span,.hero.live .herofoot .pill{
+ background:rgba(3,8,24,.62);border:1px solid rgba(160,205,255,.55);
+ color:#d9efff;font-style:italic;letter-spacing:.02em;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 10px rgba(0,20,60,.45)}
+/* botao cromado (Abrir agora + Criar sala) e badge DISPONIVEL:
+   metal prata/azul em bandas, texto azul-noite legivel, brilho contido */
+.hero.live .ctabtn,.amigospanel .ctabtn,.card.wide .badge{
+ position:relative;overflow:hidden;color:#04122e;font-style:italic;
+ background:linear-gradient(180deg,#ffffff 0%,#eaf6ff 22%,#bfe2ff 44%,#7db9ff 62%,#0a2a6e 74%,#cfeaff 80%,#5ea8f5 100%);
+ border:1px solid rgba(210,235,255,.85);
+ box-shadow:inset 0 1px 0 #fff,inset 0 -2px 4px rgba(4,24,80,.45),0 4px 18px rgba(30,100,255,.35)}
+.hero.live .ctabtn:hover,.amigospanel .ctabtn:hover{
+ background:linear-gradient(180deg,#ffffff 0%,#f4fbff 22%,#cfeaff 44%,#8fc6ff 62%,#0d347f 74%,#eaf6ff 80%,#6db1f7 100%)}
+.hero.live .ctabtn::after,.amigospanel .ctabtn::after,.card.wide .badge::after{
+ content:"";position:absolute;top:-40%;bottom:-40%;width:36%;left:0;pointer-events:none;
+ background:linear-gradient(105deg,transparent,rgba(255,255,255,.75) 50%,transparent);
+ transform:translateX(-320%) skewX(-14deg);animation:clbotao 7s ease-in-out infinite}
+@keyframes clbotao{0%,62%{transform:translateX(-320%) skewX(-14deg)}86%,100%{transform:translateX(420%) skewX(-14deg)}}
+/* card: filete cromado, guardar ativo cromado, hover azul (nao roxo) */
+.card.wide{box-shadow:inset 0 0 0 1px rgba(160,205,255,.4)}
+.card.wide:hover{box-shadow:inset 0 0 0 1.5px rgba(190,225,255,.85),0 14px 34px rgba(0,10,40,.55)}
+.card.wide .save{border-color:rgba(160,205,255,.5);color:#d9efff}
+.card.wide .save.on{background:linear-gradient(180deg,#fff,#a9d6ff 45%,#0a2a6e 54%,#cfeaff 62%,#6db1f7);color:#04122e;border-color:rgba(210,235,255,.9)}
+.card.wide .save.on svg{fill:#04122e}
+/* dot do slide Cosmic Live cromado; os outros seguem o tema */
+.dots button[data-slide="0"]{background:#2c3a55}
+.dots button[data-slide="0"].on{
+ background:linear-gradient(180deg,#fff,#8fc6ff 45%,#0a2a6e 55%,#cfeaff 65%,#5ea8f5);
+ box-shadow:0 0 10px rgba(90,160,255,.65)}
+/* foco azul nos elementos do Cosmic Live */
+.hero.live .ctabtn:focus-visible,.card.wide:focus-visible{outline-color:#8fc6ff}
+
+.card.wide .badge{position:absolute}
+
+/* home11b: fim da colagem — o preto da arte quadrada funde com o ceu
+   (blend screen: preto vira transparente, cromo fica), sem mascara nem
+   regiao morta; estrelas continuas por todo hero/card. CL intocado. */
+.hero.live img,.card.wide img{
+ -webkit-mask-image:none;mask-image:none;mix-blend-mode:screen}
+/* home12: arte CL agora com fundo transparente (recorte do original, cromo
+   intacto) sobre ceu uniforme mais denso, tile nao-multiplo da 2a camada
+   (skill fundo-animado-sem-costura): sem quadrado, sem costura. */
+.hero.live img,.card.wide img{mix-blend-mode:normal}
+.hero.live,.card.wide{
+ background-image:
+  radial-gradient(1.5px 1.5px at 24px 38px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 96px 150px,#cfd8ff,transparent 70%),
+  radial-gradient(1.8px 1.8px at 168px 64px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 228px 196px,#e6dcff,transparent 70%),
+  radial-gradient(1.2px 1.2px at 58px 238px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 140px 262px,#b9c8ff,transparent 70%),
+  radial-gradient(1.4px 1.4px at 258px 108px,#fff,transparent 70%),
+  radial-gradient(1px 1px at 196px 24px,#e6dcff,transparent 70%),
+  radial-gradient(1.1px 1.1px at 36px 128px,#fff,transparent 70%),
+  radial-gradient(1.6px 1.6px at 118px 92px,#dfe8ff,transparent 70%),
+  radial-gradient(1px 1px at 300px 40px,#fff,transparent 70%),
+  radial-gradient(1.3px 1.3px at 322px 180px,#cfd8ff,transparent 70%),
+  radial-gradient(1px 1px at 286px 292px,#fff,transparent 70%),
+  radial-gradient(1.2px 1.2px at 180px 322px,#e6dcff,transparent 70%),
+  radial-gradient(1px 1px at 70px 318px,#b9c8ff,transparent 70%),
+  radial-gradient(1.4px 1.4px at 330px 322px,#fff,transparent 70%);
+ background-size:340px 340px;animation:ceupassa12 24s linear infinite}
+@keyframes ceupassa12{from{background-position:0 0}to{background-position:-340px 340px}}
+
+/* home13: correcoes da auditoria (bugs cacados, Goenji autorizou) */
+.toast{pointer-events:none}
+main{overflow-y:auto;scrollbar-width:thin}
+aside{overflow-y:auto;scrollbar-width:thin}
+input:focus-visible+.switch{outline:2px solid var(--pur2);outline-offset:3px}
+.dots button{position:relative}
+.dots button::after{content:"";position:absolute;inset:-12px -6px}
+.popover{width:min(280px,calc(100vw - 24px))}
+@media (max-width:1024px){
+ .thumbs{display:none}
+ .cards{grid-template-columns:1.6fr 1fr 1fr}
+ .cards .card:nth-child(4){display:none}
+ .cards.solo{grid-template-columns:repeat(auto-fill,minmax(200px,1fr))}
+ .cards.solo .card:nth-child(4){display:block}
+}
+@media (max-width:640px){.search input{font-size:16px}}
+@media (max-width:1024px) and (min-width:641px){
+ .cards{flex:none}.card{height:264px}
+ .card .badge{font-size:9.5px;padding:4px 7px;letter-spacing:.08em}
+ .card .save{width:30px;height:30px}
+}
+
+/* home14: fontes do Cosmic Live cromadas MEIO ROXAS (ordem do Goenji:
+   tema e roxo, adicionar roxo sem remover o cromado; icone CL intocado).
+   Cromo reflete o ambiente: topo prata/branco, horizonte escuro fino,
+   metade de baixo refletindo o roxo do tema (#8e4ec6/#b07fe0) em bandas
+   duras — nunca roxo chapado nem gradiente suave (logo-cromada-y2k). */
+.cromo{
+ background:linear-gradient(180deg,#ffffff 0%,#f4ecff 13%,#dcc6ff 27%,#b07fe0 41%,#5b2a8f 47%,#1c0733 50%,#ffffff 54%,#cfaef5 64%,#8e4ec6 81%,#eadcff 95%,#ffffff 100%);
+ -webkit-background-clip:text;background-clip:text;
+ -webkit-text-stroke:1px rgba(220,196,255,.45);
+ filter:drop-shadow(0 2px 0 rgba(18,4,38,.95)) drop-shadow(0 0 16px rgba(142,78,198,.34))}
+.cromo em{
+ background:linear-gradient(180deg,#ffffff 0%,#ecdfff 14%,#c9a0f2 30%,#8e4ec6 44%,#2a0f4a 50%,#ffffff 54%,#d9bfff 66%,#7a3fb8 83%,#f0e4ff 97%);
+ -webkit-background-clip:text;background-clip:text;
+ -webkit-text-fill-color:transparent;color:transparent}
+.cromo::after{background:#f0e4ff}
+.hero.live .herotitle small,.card.wide .cap span{
+ background:linear-gradient(180deg,#ffffff 0%,#ecdfff 24%,#c9a0f2 42%,#3d1666 52%,#f4ecff 58%,#b07fe0 78%,#ffffff 100%);
+ -webkit-background-clip:text;background-clip:text;
+ filter:drop-shadow(0 1px 0 rgba(18,4,38,.95))}
+.hero.live .chips span,.hero.live .herofoot .pill{
+ background:rgba(26,9,46,.62);border-color:rgba(176,127,224,.65);color:#ecdfff;
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 2px 10px rgba(40,8,80,.5)}
+.hero.live .ctabtn,.amigospanel .ctabtn,.card.wide .badge{
+ color:#22073f;
+ background:linear-gradient(180deg,#ffffff 0%,#f4ecff 20%,#dcc6ff 42%,#b07fe0 60%,#3d1666 72%,#ecdfff 79%,#9a63d4 100%);
+ border-color:rgba(233,220,255,.9);
+ box-shadow:inset 0 1px 0 #fff,inset 0 -2px 4px rgba(42,15,74,.5),0 4px 18px rgba(142,78,198,.4)}
+.hero.live .ctabtn:hover,.amigospanel .ctabtn:hover{
+ background:linear-gradient(180deg,#ffffff 0%,#faf5ff 20%,#ecdfff 42%,#c9a0f2 60%,#4a1f78 72%,#f4ecff 79%,#a874dd 100%)}
+.card.wide{box-shadow:inset 0 0 0 1px rgba(176,127,224,.45)}
+.card.wide:hover{box-shadow:inset 0 0 0 1.5px rgba(220,196,255,.9),0 14px 34px rgba(20,4,44,.55)}
+.card.wide .save{border-color:rgba(176,127,224,.55);color:#ecdfff}
+.card.wide .save.on{background:linear-gradient(180deg,#fff,#dcc6ff 42%,#3d1666 54%,#ecdfff 62%,#9a63d4);color:#22073f;border-color:rgba(233,220,255,.9)}
+.card.wide .save.on svg{fill:#22073f}
+.dots button[data-slide="0"]{background:#3a2a55}
+.dots button[data-slide="0"].on{
+ background:linear-gradient(180deg,#fff,#c9a0f2 44%,#2a0f4a 55%,#ecdfff 65%,#8e4ec6);
+ box-shadow:0 0 10px rgba(176,127,224,.7)}
+.hero.live .ctabtn:focus-visible,.card.wide:focus-visible{outline-color:#c9a0f2}
+
+
+/* home16: correcao do Goenji — a home15 centralizou TUDO no PC e ele so
+   pediu a LOGO CL centralizada. Desktop (>1024px): titulo, botao,
+   selo, chips e card voltam as posicoes da home14; SO o CL fica centrado
+   em 50% do hero, sem colidir (gate de icones dele). Mobile (<=640px):
+   fica como a home15, ordem dele. Arte/qualidade do CL intocadas. */
+/* CL centrado no hero (todos os tamanhos, como aprovado) */
+.hero.live>img{position:absolute;left:50%;top:2%;height:58%;width:auto;aspect-ratio:1;
+ translate:-50% 0;object-fit:contain;object-position:50% 50%}
+/* sparkles acompanham o CL centrado */
+.clfx i:nth-child(1){right:auto;left:41%;top:12%}
+.clfx i:nth-child(2){right:auto;left:58%;top:22%}
+.clfx i:nth-child(3){right:auto;left:44%;bottom:auto;top:38%}
+.clfx i:nth-child(4){right:auto;left:60%;bottom:auto;top:40%}
+.clfx i:nth-child(5){right:auto;left:38%;top:30%}
+/* hero baixo no PC: CL menor pra nao encostar no titulo (posicoes home14) */
+@media(max-height:700px) and (min-width:641px){
+ .hero.live>img{height:52%;top:1%}
+}
+/* tablet (641-1024): fica como a home15 (PC e onde os mini-cards existem,
+   >1024; mobile <=640 tambem home15) */
+@media(max-width:1024px) and (min-width:641px){
+ .hero.live>img{height:46%;top:11%}
+ .hero.live .herotitle{left:0;right:0;bottom:64px;text-align:center;font-size:46px}
+ .hero.live .herotitle small{display:block;width:fit-content;margin:0 auto 7px}
+ .hero.live .herofoot{left:0;right:0;bottom:16px;justify-content:center}
+ .card.wide img{object-position:50% 50%;padding:2px 18px 40px}
+}
+/* PC: sparkles do CARD voltam pra direita (home14), em volta do CL do card;
+   os do hero seguem centrados com o CL. Sem isso o sparkle centrado vazava
+   pro card (auditoria multiagente). */
+@media(min-width:1025px){
+ .card.wide .clfx i:nth-child(1){left:auto;right:31%;top:16%}
+ .card.wide .clfx i:nth-child(2){left:auto;right:9%;top:30%}
+ .card.wide .clfx i:nth-child(3){left:auto;right:24%;top:auto;bottom:18%}
+ .card.wide .clfx i:nth-child(4){left:auto;right:5%;top:auto;bottom:34%}
+ .card.wide .clfx i:nth-child(5){left:auto;right:40%;top:52%}
+}
+/* mobile: home15 intacta — coluna central compacta, card centrado */
+@media(max-width:640px){
+ .hero.live>img{height:43%;top:10%}
+ .hero.live .herotitle{left:0;right:0;bottom:62px;text-align:center}
+ .hero.live .herotitle small{display:block;width:fit-content;margin:0 auto 7px}
+ .hero.live .herofoot{left:0;right:0;bottom:14px;justify-content:center}
+ .card.wide img{object-position:50% 50%;padding:2px 44px 40px}
+}
+
+/* Loop 29-31 rodada 2: transicao entre paginas (View Transitions, zero JS;
+   navegador sem suporte ignora; reduced-motion desliga) */
+@view-transition{navigation:auto}
+::view-transition-old(root),::view-transition-new(root){animation-duration:.35s}
+@media (prefers-reduced-motion:reduce){
+ ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}
+
+/* Loop 29-31 rodada 3: spring CSS linear() no zoom da arte do card (transform only;
+   fallback cubic-bezier antes; so hover fino e sem reduced-motion) */
+@media (hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .card img,.thumbs img{transition:transform .55s cubic-bezier(.23,1,.32,1);transition-timing-function:linear(0.000 0%,0.060 4%,0.204 8%,0.384 12%,0.568 17%,0.734 21%,0.870 25%,0.970 29%,1.038 33%,1.077 38%,1.093 42%,1.093 46%,1.083 50%,1.067 54%,1.049 58%,1.032 62%,1.018 67%,1.007 71%,0.999 75%,0.994 79%,0.992 83%,0.991 88%,0.992 92%,0.993 96%,1.000 100%)}
+}
+
+/* Loop 29-31 rodada 5: modo de cores forcadas (Windows Alto Contraste) —
+   foco e bordas de card continuam visiveis quando o SO troca a paleta;
+   fora desse modo, zero mudanca visual (videos interface r5: estados de
+   botao NNgroup + contraste WCAG; cor sozinha nao basta) */
+@media (forced-colors:active){
+ :focus-visible{outline:3px solid Highlight;outline-offset:2px}
+ .card,.thumbs img{border:1px solid CanvasText}
+}
+
+/* loop6: texto so p/ leitor de tela (anuncio da busca) */
+.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
