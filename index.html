@@ -1,169 +1,334 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<!-- CSP: se editar o script inline da sidebar, recalcular o hash sha256 abaixo, senao ele para de rodar -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-PqCGPmLUo5XN4/mj3L/+MgO/GpAuvH11G7LFO4Dj5nc='; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'; upgrade-insecure-requests">
-<meta name="referrer" content="same-origin">
-<meta name="theme-color" content="#0b0a10">
-<meta property="og:title" content="Cosmic BR">
-<meta property="og:description" content="Cosmic BR — os apps do Goenji: Cosmic Live, tela ao vivo com amigos direto do navegador, e Cosmic Mic em breve.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="theme-color" content="#050208">
+<meta name="description" content="Transmita sua tela com o Cosmic Live e use o celular como microfone com o Cosmic Mic. Tudo num lugar só.">
 <meta property="og:type" content="website">
-<meta property="og:url" content="https://cosmic-br.github.io/">
-<meta property="og:locale" content="pt_BR">
 <meta property="og:site_name" content="Cosmic BR">
+<meta property="og:title" content="Cosmic BR — Cosmic Live e Cosmic Mic">
+<meta property="og:description" content="Transmita sua tela com o Cosmic Live e use o celular como microfone com o Cosmic Mic. Tudo num lugar só.">
+<meta property="og:url" content="https://cosmic-br.github.io/">
 <meta name="twitter:card" content="summary">
-<meta name="twitter:title" content="Cosmic BR">
-<meta name="twitter:description" content="Cosmic BR — os apps do Goenji: Cosmic Live, tela ao vivo com amigos direto do navegador, e Cosmic Mic em breve.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Cosmic BR</title>
-<meta name="description" content="Cosmic BR — os apps do Goenji: Cosmic Live, tela ao vivo com amigos direto do navegador, e Cosmic Mic em breve.">
-<link rel="icon" type="image/svg+xml" sizes="any" href="favicon.svg?v=20261229-loop7">
-<link rel="stylesheet" href="style.css?v=20261229-loop7">
-<script>try{if(localStorage.getItem('cosmic-sidebar')==='recolhida')document.documentElement.classList.add('colapsada')}catch(e){}</script>
+<meta name="twitter:title" content="Cosmic BR — Cosmic Live e Cosmic Mic">
+<meta name="twitter:description" content="Transmita sua tela com o Cosmic Live e use o celular como microfone com o Cosmic Mic. Tudo num lugar só.">
+<title>Cosmic BR — Cosmic Live e Cosmic Mic</title>
+<link rel="icon" href="favicon.svg?v=20261230-homezero2" type="image/svg+xml">
+<link rel="stylesheet" href="style.css?v=20261230-homezero2">
 </head>
 <body>
-<canvas id="stars" aria-hidden="true"></canvas>
-<aside>
- <div class="logorow anim">
-  <div class="logo"><svg viewBox="0 0 24 24" fill="#8e4ec6" aria-hidden="true"><path d="M20.6 15.2A9.2 9.2 0 1 1 8.8 3.4a7.4 7.4 0 1 0 11.8 11.8Z"/></svg><span>COSMIC</span></div>
-  <button class="recolher" type="button" id="btnrecolher" aria-label="Recolher menu" aria-expanded="true" title="Recolher menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m11 17-5-5 5-5"/><path d="m18 17-5-5 5-5"/></svg></button>
- </div>
- <nav aria-label="Principal" id="sidenav">
-  <span class="navpill" aria-hidden="true"></span>
-  <a class="on anim" href="#" data-nav="inicio" data-tip="Início" aria-label="Início"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3Z"/></svg><span class="navlabel">Início</span></a>
-  <a class="anim" href="#" data-nav="apps" data-tip="Apps" aria-label="Apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg><span class="navlabel">Apps</span></a>
-  <a class="anim" href="#" data-nav="amigos" data-tip="Amigos" aria-label="Amigos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5M16 4.6a3.5 3.5 0 0 1 0 6.8M18.4 15.3c1.7.7 2.8 2.2 3.3 4.7"/></svg><span class="navlabel">Amigos</span></a>
-  <a class="anim" href="#" data-nav="guardados" data-tip="Guardados" aria-label="Guardados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg><span class="navlabel">Guardados</span><b class="navcount" id="navcount" hidden>0</b></a>
- </nav>
- <div class="sp"></div>
- <div class="sys">
-  <button class="anim" type="button" id="btnconfig" data-tip="Configurações" aria-label="Configurações"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg><span class="navlabel">Configurações</span></button>
-  <button class="anim" type="button" id="btnajuda" data-tip="Ajuda" aria-label="Ajuda"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="12" cy="12" r="9.2"/><path d="M9.5 9.3A2.6 2.6 0 1 1 12 12.4V14"/><circle cx="12" cy="17.2" r=".6" fill="currentColor"/></svg><span class="navlabel">Ajuda</span></button>
- </div>
- <button class="friendbox anim" type="button" data-nav="amigos" data-tip="Amigos e grupos" aria-label="Amigos e grupos"><span>Amigos<br>e grupos</span><b aria-hidden="true">+</b></button>
-</aside>
+<div class="sky" aria-hidden="true">
+  <div class="nebula"></div>
+  <div class="stars stars-far"><div class="stars-tile"></div></div>
+  <div class="stars stars-mid"><div class="stars-tile"></div></div>
+  <div class="stars stars-near"><div class="stars-tile"></div></div>
+  <div class="horizon"></div>
+</div>
+
+<header class="topbar">
+  <a class="brand" href="#" data-nav="inicio" aria-label="Cosmic BR — início">
+    <span class="brand-mark"><img data-art="live" alt="" width="34" height="34"></span>
+    <span class="brand-name">COSMIC&nbsp;BR</span>
+  </a>
+  <nav class="topnav" aria-label="Navegação principal">
+    <a href="#" data-nav="inicio" aria-current="page">Início</a>
+    <a href="#" data-nav="apps">Apps</a>
+    <a href="#" data-nav="amigos">Amigos</a>
+  </nav>
+  <div class="top-actions">
+    <button class="icon-btn" id="btn-busca" type="button" aria-label="Buscar app" title="Buscar app">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
+    </button>
+    <button class="icon-btn only-desktop" type="button" data-nav="guardados" aria-label="Guardados" title="Guardados">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 2.3a.5.5 0 0 1 .9 0l2.4 5.5 6 .6a.5.5 0 0 1 .3.9l-4.5 4 1.3 5.9a.5.5 0 0 1-.8.5L12 16.6l-5.1 3.1a.5.5 0 0 1-.8-.5l1.3-5.9-4.5-4a.5.5 0 0 1 .3-.9l6-.6Z"/></svg>
+      <span class="count-badge" data-count-badge hidden>0</span>
+    </button>
+    <button class="icon-btn only-desktop" id="btn-config" type="button" aria-label="Abrir configurações" title="Configurações">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-ajuda" type="button" aria-label="Abrir ajuda" title="Ajuda">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3"/><path d="M12 17h.01"/></svg>
+    </button>
+  </div>
+</header>
+
 <main>
- <h1 class="sr-only">Cosmic BR — apps do Goenji</h1>
- <div class="mlogo"><svg viewBox="0 0 24 24" fill="#8e4ec6" aria-hidden="true"><path d="M20.6 15.2A9.2 9.2 0 1 1 8.8 3.4a7.4 7.4 0 1 0 11.8 11.8Z"/></svg>COSMIC</div>
- <div class="top anim">
-  <label class="search"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.8-3.8"/></svg><input id="busca" type="search" placeholder="Buscar apps" autocomplete="off" aria-label="Buscar apps"></label>
-  <div class="grow"></div>
-  <button class="icobtn" type="button" id="btnrapido" aria-label="Ajustes rápidos" title="Ajustes rápidos" aria-haspopup="true" aria-expanded="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M10 5H3M12 19H3M14 3v4M16 17v4M21 12h-9M21 19h-5M21 5h-7M8 10v4M6 12H3"/></svg></button>
-  <button class="user" type="button" id="btnperfil" aria-haspopup="menu" aria-expanded="false" aria-label="Perfil do GOENJI"><span class="avatar" aria-hidden="true">G</span><b>GOENJI</b><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
- </div>
+  <!-- ============ INÍCIO · Eclipse ============ -->
+  <section class="view view-inicio" id="view-inicio" aria-labelledby="titulo-inicio">
+    <div class="eclipse">
+      <div class="eclipse-halo" aria-hidden="true"></div>
+      <div class="eclipse-ring" aria-hidden="true"></div>
+      <div class="eclipse-cl">
+        <img data-art="live" alt="" width="264" height="264" fetchpriority="high">
+        <span class="cl-shine" aria-hidden="true"><span class="cl-shine-band"></span></span>
+      </div>
+    </div>
+    <h1 class="site-name" id="titulo-inicio">COSMIC BR</h1>
+    <p class="tagline">Sua tela e seu mic, num lugar só.</p>
 
- <div id="view">
-  <section class="hero anim live" id="hero" aria-label="Destaque">
-   <img data-art="live" alt="Ícone do Cosmic Live" fetchpriority="high"><div class="clfx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-   <div class="veil"></div>
-   <div class="chips" aria-hidden="true"><span>Tela ao vivo</span><span>Sala com código</span></div>
-   <div class="herotitle"><small>TRANSMITA SUA TELA</small><span class="cromo">COSMIC <em>LIVE</em></span></div>
-   <div class="herofoot">
-    <a class="ctabtn" id="herocta" href="cosmic-live/">Abrir agora
-     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
-    <span class="pill">grátis · direto do navegador</span>
-   </div>
-   <div class="thumbs" aria-label="Outros destaques">
-    <button type="button" data-slide="1" aria-label="Destaque Cosmic Mic"><img decoding="async" data-art="mic" style="object-position:50% 62%" alt=""><span>Cosmic Mic</span></button>
-    <button type="button" data-slide="2" aria-label="Destaque Espaço livre"><img decoding="async" data-art="lua" style="object-position:50% 35%" alt=""><span>Espaço livre</span></button>
-   </div>
+    <div class="panels">
+      <article class="panel panel-live" aria-labelledby="titulo-live">
+        <div class="panel-head">
+          <span class="badge badge-live"><span class="badge-dot" aria-hidden="true"></span>No ar</span>
+          <h2 id="titulo-live">Cosmic Live</h2>
+          <span class="panel-state">grátis · no navegador</span>
+          <button class="icon-btn icon-btn-sm bookmark" type="button" data-bookmark="live" aria-pressed="false" aria-label="Guardar Cosmic Live" title="Guardar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>
+          </button>
+        </div>
+        <div class="live-middle">
+          <div class="preview" aria-hidden="true">
+            <div class="preview-bar"><span></span><span></span><span></span><em>sua-tela</em></div>
+            <div class="preview-body">
+              <span class="preview-icon">
+                <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+              </span>
+              <p>Sua tela, ao vivo pros amigos</p>
+            </div>
+          </div>
+          <ol class="steps">
+            <li><span>1</span>Crie a sala</li>
+            <li><span>2</span>Mande o código</li>
+            <li><span>3</span>Transmita</li>
+          </ol>
+        </div>
+        <div class="panel-actions">
+          <a class="btn btn-primary" href="cosmic-live/" aria-label="Abrir o Cosmic Live para criar uma sala">Criar sala</a>
+          <form class="join-form" id="join-form" autocomplete="off">
+            <label class="sr-only" for="join-input">Código ou link da sala</label>
+            <input id="join-input" type="text" inputmode="text" maxlength="200" placeholder="Código ou link da sala">
+            <button class="btn btn-join" type="submit">
+              Entrar
+              <span class="btn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M12 5l7 7-7 7"/></svg></span>
+            </button>
+          </form>
+        </div>
+      </article>
+
+      <article class="panel panel-mic" aria-labelledby="titulo-mic">
+        <div class="panel-head">
+          <span class="badge">Em breve</span>
+          <h2 id="titulo-mic">Cosmic Mic</h2>
+          <span class="panel-state">em construção</span>
+          <button class="icon-btn icon-btn-sm bookmark" type="button" data-bookmark="mic" aria-pressed="false" aria-label="Guardar Cosmic Mic" title="Guardar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>
+          </button>
+        </div>
+        <p class="panel-desc">Use o celular como microfone do PC.</p>
+        <div class="wave" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="panel-actions">
+          <button class="btn btn-ghost" id="btn-mic" type="button" aria-label="Conhecer o Cosmic Mic">Conhecer</button>
+          <span class="mic-note">Ainda não dá pra conectar.</span>
+        </div>
+      </article>
+    </div>
+
+    <div class="status-strip">
+      <p class="status-now"><span class="status-dot" aria-hidden="true"></span>Pronto pra transmitir</p>
+      <div class="saved-chips" id="saved-chips"></div>
+      <p class="made-by">feito pelo Goenji</p>
+    </div>
   </section>
-  <div class="dots anim" role="tablist" aria-label="Destaques"><button type="button" class="on" data-slide="0" aria-label="Destaque Cosmic Live"></button><button type="button" data-slide="1" aria-label="Destaque Cosmic Mic"></button><button type="button" data-slide="2" aria-label="Destaque Espaço livre"></button></div>
 
-  <section class="amigospanel" id="amigospanel" hidden>
-   <h2>Amigos e grupos</h2>
-   <p>As salas já funcionam no Cosmic Live: cria uma, manda o código ou o link, e teus amigos entram direto do navegador, sem instalar nada.</p>
-   <div class="amigosacoes">
-    <a class="ctabtn" href="cosmic-live/">Criar sala no Cosmic Live</a>
-    <button class="ghostbtn" type="button" id="copiarlink">Copiar link do site</button>
-   </div>
-   <p class="amigosnota">Lista de amigos e grupos fixos: em breve, quando o Cosmic Mic chegar.</p>
+  <!-- ============ APPS ============ -->
+  <section class="view view-page" id="view-apps" aria-labelledby="titulo-apps" hidden>
+    <div class="page-wrap">
+      <h2 class="page-title" id="titulo-apps" tabindex="-1">Apps</h2>
+      <p class="page-sub">Escolha um e abra. Sem enrolação.</p>
+      <div class="apps-tools">
+        <div class="search-box">
+          <span class="search-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg></span>
+          <label class="sr-only" for="busca">Buscar app</label>
+          <input id="busca" type="search" placeholder="Buscar app…" autocomplete="off">
+        </div>
+        <div class="tabs" role="tablist" aria-label="Filtrar apps">
+          <button type="button" role="tab" aria-selected="true" data-filter="todos">Todos</button>
+          <button type="button" role="tab" aria-selected="false" data-filter="disponiveis">Disponíveis</button>
+          <button type="button" role="tab" aria-selected="false" data-filter="breve">Em breve</button>
+        </div>
+      </div>
+      <p class="sr-only" id="busca-status" aria-live="polite"></p>
+      <div class="cards" id="cards">
+        <article class="card" data-app="live" data-name="Cosmic Live">
+          <div class="card-art card-art-logo"><img data-art="live" alt="Cosmic Live"></div>
+          <span class="badge badge-live card-badge"><span class="badge-dot" aria-hidden="true"></span>No ar</span>
+          <button class="icon-btn icon-btn-sm bookmark card-bookmark" type="button" data-bookmark="live" aria-pressed="false" aria-label="Guardar Cosmic Live" title="Guardar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>
+          </button>
+          <h3>Cosmic Live</h3>
+          <p>Transmita sua tela pros amigos. Crie uma sala, mande o código ou o link e pronto.</p>
+          <ul class="chips"><li>Grátis</li><li>No navegador</li><li>Sala com código</li></ul>
+          <a class="btn btn-primary btn-card" href="cosmic-live/" aria-label="Abrir o Cosmic Live">Abrir agora</a>
+        </article>
+
+        <article class="card" data-app="mic" data-name="Cosmic Mic" data-soon>
+          <div class="card-art card-art-mic" aria-hidden="true">
+            <span class="mic-ring"><svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><path d="M12 19v3"/></svg></span>
+            <span class="mic-wave"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></span>
+          </div>
+          <span class="badge card-badge">Em breve</span>
+          <button class="icon-btn icon-btn-sm bookmark card-bookmark" type="button" data-bookmark="mic" aria-pressed="false" aria-label="Guardar Cosmic Mic" title="Guardar">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m19 21-7-4-7 4V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z"/></svg>
+          </button>
+          <h3>Cosmic Mic</h3>
+          <p>Use o celular como microfone do PC.</p>
+          <ul class="chips"><li>Em construção</li></ul>
+          <button class="btn btn-ghost btn-card" type="button" data-soon-btn="Cosmic Mic">Conhecer</button>
+        </article>
+      </div>
+      <div class="empty" id="apps-empty" hidden>
+        <p class="empty-title">Nada encontrado.</p>
+        <p>Tente outro nome.</p>
+        <button class="btn btn-ghost" id="btn-limpar-busca" type="button">Limpar busca</button>
+      </div>
+    </div>
   </section>
 
-  <div class="rowhead anim"><h2 id="rowtitle">Meus apps</h2><button type="button" id="vertudo">Ver tudo</button></div>
-  <div class="tabs" id="apptabs" role="tablist" aria-label="Filtrar apps" hidden>
-   <span class="tabpill" aria-hidden="true"></span>
-   <button type="button" role="tab" class="on" aria-selected="true" data-filtro="todos">Todos</button>
-   <button type="button" role="tab" aria-selected="false" data-filtro="disponivel">Disponíveis</button>
-   <button type="button" role="tab" aria-selected="false" data-filtro="breve">Em breve</button>
-  </div>
-  <div class="cards" id="cards">
-   <a class="card wide anim" href="cosmic-live/" data-name="cosmic live tela ao vivo" data-app="live">
-    <img decoding="async" data-art="live" alt="Ícone do Cosmic Live"><div class="clfx" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
-    <div class="veil"></div><span class="badge">DISPONÍVEL</span>
-    <span class="save" role="button" tabindex="0" aria-label="Guardar app" title="Guardar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg></span><div class="cap"><span>TELA AO VIVO</span><b class="cromo">COSMIC <em>LIVE</em></b></div></a>
-   <button class="card anim" type="button" data-name="cosmic mic celular microfone" data-app="mic" data-soon="Cosmic Mic">
-    <img decoding="async" data-art="mic" style="object-position:50% 68%" alt="">
-    <div class="veil"></div><span class="badge soon">EM BREVE</span>
-    <span class="save" role="button" tabindex="0" aria-label="Guardar app" title="Guardar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg></span><div class="cap"><span>CELULAR VIRA MIC</span><b>COSMIC <em>MIC</em></b></div></button>
-   <button class="card anim" type="button" data-name="espaco livre em construcao" data-app="espaco" data-soon="Espaço livre">
-    <img decoding="async" data-art="lua" alt="">
-    <div class="veil"></div><span class="badge soon">EM BREVE</span>
-    <span class="save" role="button" tabindex="0" aria-label="Guardar app" title="Guardar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg></span><div class="cap"><span>EM CONSTRUÇÃO</span><b>ESPAÇO <em>LIVRE</em></b></div></button>
-   <button class="card anim" type="button" data-name="vem ai depois" data-app="vemai" data-soon="Vem aí">
-    <img decoding="async" data-art="planeta" alt="">
-    <div class="veil"></div><span class="badge soon">EM BREVE</span>
-    <span class="save" role="button" tabindex="0" aria-label="Guardar app" title="Guardar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg></span><div class="cap"><span>DEPOIS DO MIC</span><b>VEM <em>AÍ</em></b></div></button>
-  </div>
-  <div class="nada" id="nada" hidden>
-   <div class="nadaarte" aria-hidden="true">
-    <svg class="nadaico" id="nadaico-guardados" viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z"/></svg>
-    <svg class="nadaico" id="nadaico-busca" viewBox="0 0 24 24" fill="none" stroke="currentColor" hidden><path d="m13.5 8.5-5 5M8.5 8.5l5 5"/><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></svg>
-   </div>
-   <h3 id="nadatitulo">Nada guardado ainda</h3>
-   <p id="nadatexto">Toca no marcador de um app pra ele ficar aqui.</p>
-   <button class="ctabtn" type="button" id="nadaacao">Explorar apps</button>
-  </div>
- </div>
+  <!-- ============ AMIGOS ============ -->
+  <section class="view view-page" id="view-amigos" aria-labelledby="titulo-amigos" hidden>
+    <div class="page-wrap page-narrow">
+      <h2 class="page-title" id="titulo-amigos" tabindex="-1">Amigos</h2>
+      <p class="page-sub">As salas já funcionam no Cosmic Live: crie a sua e mande o código ou o link pros amigos.</p>
+      <div class="panel amigos-panel">
+        <div class="amigos-icon" aria-hidden="true">
+          <svg viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg>
+        </div>
+        <p class="amigos-text">A lista de amigos e grupos fixos vem depois, junto com o Cosmic Mic. Por enquanto, o caminho é a sala: quem tem o código, entra.</p>
+        <div class="amigos-actions">
+          <a class="btn btn-primary" href="cosmic-live/">Criar sala no Cosmic Live</a>
+          <button class="btn btn-ghost" id="btn-copiar-link" type="button">
+            <span class="btn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg></span>
+            Copiar link do site
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ GUARDADOS ============ -->
+  <section class="view view-page" id="view-guardados" aria-labelledby="titulo-guardados" hidden>
+    <div class="page-wrap page-narrow">
+      <h2 class="page-title" id="titulo-guardados" tabindex="-1">Guardados</h2>
+      <p class="page-sub">Seus apps guardados, num lugar só. Fica salvo neste navegador.</p>
+      <ul class="saved-list" id="saved-list"></ul>
+      <div class="empty" id="saved-empty" hidden>
+        <p class="empty-title">Nada guardado ainda</p>
+        <p>Guarde um app e ele aparece aqui.</p>
+        <button class="btn btn-ghost" type="button" data-nav="apps">Ver os apps</button>
+      </div>
+    </div>
+  </section>
 </main>
-<nav class="bottomnav" aria-label="Principal">
- <a class="on" href="#" data-nav="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3Z"/></svg>Início</a>
- <a href="#" data-nav="apps"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Apps</a>
- <a href="#" data-nav="amigos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.4 3.4-5 6.5-5s5.7 1.6 6.5 5"/></svg>Amigos</a>
- <a href="#" data-nav="guardados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg>Guardados</a>
- <button type="button" id="btnconfig3"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Config</button>
+
+<nav class="bottomnav" aria-label="Navegação">
+  <button type="button" data-nav="inicio" aria-current="page">
+    <span class="bn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2Z"/><path d="M9 22v-8h6v8"/></svg></span>
+    <span>Início</span>
+  </button>
+  <button type="button" data-nav="apps">
+    <span class="bn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg></span>
+    <span>Apps</span>
+  </button>
+  <button type="button" data-nav="amigos">
+    <span class="bn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg></span>
+    <span>Amigos</span>
+  </button>
+  <button type="button" data-nav="guardados">
+    <span class="bn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11.5 2.3a.5.5 0 0 1 .9 0l2.4 5.5 6 .6a.5.5 0 0 1 .3.9l-4.5 4 1.3 5.9a.5.5 0 0 1-.8.5L12 16.6l-5.1 3.1a.5.5 0 0 1-.8-.5l1.3-5.9-4.5-4a.5.5 0 0 1 .3-.9l6-.6Z"/></svg></span>
+    <span>Guardados</span>
+  </button>
+  <button type="button" id="btn-config-mobile">
+    <span class="bn-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M21 4h-7M10 4H3M21 12h-9M8 12H3M21 20h-5M12 20H3M14 2v4M8 10v4M16 18v4"/></svg></span>
+    <span>Config.</span>
+  </button>
 </nav>
 
-<div class="popover" id="popperfil" role="menu" aria-label="Perfil" hidden>
- <div class="pophead"><span class="avatar" aria-hidden="true">G</span>
-  <span><b>GOENJI</b><small>Cosmic BR</small></span></div>
- <button type="button" role="menuitem" id="perfilguardados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 3h12v18l-6-4.5L6 21Z"/></svg>Guardados<b class="navcount" id="perfilcount" hidden>0</b></button>
- <a role="menuitem" href="cosmic-live/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Abrir o Cosmic Live</a>
- <button type="button" role="menuitem" id="perfilconfig"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>Configurações</button>
-</div>
-<div class="popover" id="poprapido" aria-label="Ajustes rápidos" hidden>
- <h4>Ajustes rápidos</h4>
- <label class="cfgrow"><span><b>Animações</b></span>
-  <input type="checkbox" id="rapidoanim" checked><i class="switch" aria-hidden="true"></i></label>
- <label class="cfgrow"><span><b>Estrelas do fundo</b></span>
-  <input type="range" id="rapidostars" min="0" max="100" value="55" aria-label="Intensidade das estrelas"></label>
- <button class="popfull" type="button" id="rapidotodas">Todas as configurações</button>
-</div>
-<div class="backdrop" id="backdrop" hidden>
- <div class="modal" role="dialog" aria-modal="true" aria-labelledby="modaltitle">
-  <div class="modalhead"><h2 id="modaltitle">Configurações</h2>
-   <button class="icobtn" type="button" id="modalclose" aria-label="Fechar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
-  <div id="modalconfig">
-   <label class="cfgrow"><span><b>Animações</b><small>Transições e movimento da interface</small></span>
-    <input type="checkbox" id="cfganim" checked><i class="switch" aria-hidden="true"></i></label>
-   <label class="cfgrow"><span><b>Estrelas do fundo</b><small>Intensidade do céu atrás do site</small></span>
-    <input type="range" id="cfgstars" min="0" max="100" value="55" aria-label="Intensidade das estrelas"></label>
-   <div class="cfgrow"><span><b>Apps guardados</b><small id="cfgguardados">Nenhum app guardado</small></span>
-    <button class="ghostbtn" type="button" id="cfglimpar">Limpar</button></div>
-   <p class="cfgnote">Tudo fica salvo neste navegador, na hora.</p>
+<dialog class="modal" id="modal" aria-labelledby="modal-title">
+  <div class="modal-head">
+    <div class="modal-tabs" role="tablist" aria-label="Configurações e ajuda">
+      <button type="button" role="tab" id="tab-config" aria-selected="true" aria-controls="pane-config">Configurações</button>
+      <button type="button" role="tab" id="tab-ajuda" aria-selected="false" aria-controls="pane-ajuda">Ajuda</button>
+    </div>
+    <button class="icon-btn" id="btn-fechar-modal" type="button" aria-label="Fechar">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
   </div>
-  <div id="modalajuda" hidden>
-   <p><b>Cosmic Live</b> — compartilha a tela do PC e assiste junto com amigos, direto do navegador. Cria a sala, manda o código ou o link.</p>
-   <p><b>Cosmic Mic</b> — celular como microfone do PC. Em breve.</p>
-   <p>Guarda um app tocando no marcador dele; ele aparece em <b>Guardados</b>. A busca acha pelo começo do nome: “mic” acha o Cosmic Mic.</p>
+  <h2 class="sr-only" id="modal-title">Configurações e ajuda</h2>
+
+  <div class="modal-pane" id="pane-config" role="tabpanel" aria-labelledby="tab-config">
+    <p class="pane-sub">Ajuste o site do seu jeito. Fica salvo neste navegador.</p>
+    <div class="config-row">
+      <div>
+        <p class="config-label" id="label-anim">Animações</p>
+        <p class="config-help">Menos movimento na tela quando desligado.</p>
+      </div>
+      <button class="switch" id="switch-anim" type="button" role="switch" aria-checked="true" aria-labelledby="label-anim">
+        <span class="switch-thumb"></span>
+      </button>
+    </div>
+    <div class="config-row">
+      <div>
+        <label class="config-label" for="range-estrelas">Estrelas do fundo</label>
+        <p class="config-help">Brilho do céu atrás da página.</p>
+      </div>
+      <div class="range-wrap">
+        <input id="range-estrelas" type="range" min="0" max="100" step="5" value="55">
+        <output id="range-valor" for="range-estrelas">55</output>
+      </div>
+    </div>
+    <div class="config-row">
+      <div>
+        <p class="config-label">Apps guardados</p>
+        <p class="config-help"><span data-saved-count>0</span> <span data-saved-count-word>apps guardados</span> neste navegador.</p>
+      </div>
+      <button class="btn btn-ghost btn-small" id="btn-limpar-guardados" type="button">Limpar</button>
+    </div>
+    <div class="config-foot">
+      <button class="btn btn-ghost btn-small" id="btn-padrao" type="button">Voltar ao padrão</button>
+    </div>
   </div>
- </div>
-</div>
-<p class="sr-only" id="buscastatus" role="status" aria-live="polite"></p>
-<div class="toast" id="toast" role="status" aria-live="polite" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg><span id="toasttexto"></span></div>
-<script src="assets.js?v=20261229-loop7"></script>
-<script src="gsap.min.js?v=20261229-loop7"></script>
-<script src="script.js?v=20261229-loop7"></script>
+
+  <div class="modal-pane" id="pane-ajuda" role="tabpanel" aria-labelledby="tab-ajuda" hidden>
+    <p class="pane-sub">Respostas rápidas pras dúvidas mais comuns.</p>
+    <details>
+      <summary>O Cosmic Live é grátis?</summary>
+      <p>Sim. Ele roda direto no navegador, sem instalar nada.</p>
+    </details>
+    <details>
+      <summary>Como entro numa sala?</summary>
+      <p>Abra o link que mandaram pra você ou digite o código da sala aqui na página inicial, no painel do Cosmic Live.</p>
+    </details>
+    <details>
+      <summary>Como crio minha sala?</summary>
+      <p>Abra o Cosmic Live, crie a sala e mande o código ou o link pros amigos.</p>
+    </details>
+    <details>
+      <summary>A sala fechou sozinha. Por quê?</summary>
+      <p>A sala fica aberta enquanto a aba de quem criou estiver aberta. Se a aba fechar, a sala fecha junto. É só criar outra.</p>
+    </details>
+    <details id="faq-mic">
+      <summary>O que é o Cosmic Mic?</summary>
+      <p>É o app que usa o celular como microfone do PC. Ele ainda está em construção — quando ficar pronto, aparece aqui.</p>
+    </details>
+    <details>
+      <summary>Preciso baixar alguma coisa pra transmitir a tela?</summary>
+      <p>Não. O Cosmic Live funciona no navegador.</p>
+    </details>
+    <details>
+      <summary>Como funcionam os guardados e a busca?</summary>
+      <p>Toque no marcador de um app pra guardar; ele aparece em Guardados e na faixa da página inicial. A busca acha pelo começo do nome — “mic” acha o Cosmic Mic.</p>
+    </details>
+  </div>
+</dialog>
+
+<p class="toast" id="toast" role="status" aria-live="polite" hidden></p>
+
+<script src="assets.js?v=20261230-homezero2"></script>
+<script src="script.js?v=20261230-homezero2"></script>
 </body>
 </html>
