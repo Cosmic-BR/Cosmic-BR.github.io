@@ -2,6 +2,10 @@
 
 const $ = (id) => document.getElementById(id);
 
+// nameColor vem de mensagem de outro peer/host: so aceita #rrggbb antes
+// de ir pra style (qualquer outra coisa vira a cor padrao).
+const safeNameColor = (v) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : '#c4b5fd');
+
 // Modo estático (GitHub Pages): o HTML carrega config.js + PeerJS antes deste
 // módulo; a sala e a sinalização passam pelo PeerJS Cloud em vez do WebSocket
 // do servidor próprio. No servidor normal nada muda.
@@ -397,8 +401,8 @@ async function init() {
       if (err && err.code === 'not-found') {
         showFatalError('Sala não encontrada', 'Essa sala não existe mais ou o link está incorreto. Confira com quem te convidou.');
       } else {
-        const detail = err ? ` (${err.code || err.type || err.message || 'erro'})` : '';
-        showFatalError('Não foi possível conectar', 'Verifique sua conexão e recarregue a página para tentar de novo.' + detail);
+        console.error('[cosmic live] prepareRoom', err);
+        showFatalError('Não foi possível conectar', 'Verifique sua conexão e recarregue a página para tentar de novo.');
       }
       return;
     }
@@ -696,7 +700,7 @@ async function handleMessage(msg) {
     case 'registered':
       state.selfId = msg.id;
       state.selfName = msg.name || state.desiredName;
-      if (msg.nameColor) state.selfColor = msg.nameColor;
+      if (msg.nameColor) state.selfColor = safeNameColor(msg.nameColor);
       send({ type: 'join', room: state.handle, ownerKey: state.ownerKey || undefined });
       break;
 
@@ -813,7 +817,7 @@ function onRoomState(msg) {
   state.connecting = false;
   state.selfId = msg.selfId;
   if (msg.selfName) state.selfName = msg.selfName;
-  if (msg.selfColor) state.selfColor = msg.selfColor;
+  if (msg.selfColor) state.selfColor = safeNameColor(msg.selfColor);
   state.ownerId = msg.ownerId || null;
   state.room = { ...(state.room || {}), ...(msg.room || {}) };
   state.handle = state.room.handle || state.handle;
@@ -928,7 +932,7 @@ function normalizePeer(p) {
   return {
     id: p.id,
     name: typeof p.name === 'string' && p.name ? p.name : 'Convidado',
-    nameColor: typeof p.nameColor === 'string' ? p.nameColor : '#c4b5fd',
+    nameColor: safeNameColor(p.nameColor),
     mic: Boolean(p.mic),
     sharing: { sharing: Boolean(sharing.sharing) || screen || camera, screen, camera },
     mediaId: typeof p.mediaId === 'string' ? p.mediaId : null,
@@ -975,7 +979,7 @@ function onPeerRenamed(msg) {
   const peer = state.peers.get(msg.id);
   if (!peer) return;
   peer.name = msg.name || peer.name;
-  if (msg.nameColor) peer.nameColor = msg.nameColor;
+  if (msg.nameColor) peer.nameColor = safeNameColor(msg.nameColor);
   renderParticipants();
   renderTileLabels();
 }
@@ -1071,7 +1075,7 @@ function renderParticipants() {
 
     const avatar = document.createElement('span');
     avatar.className = 'avatar';
-    avatar.style.background = entry.nameColor || '#c4b5fd';
+    avatar.style.background = safeNameColor(entry.nameColor);
     avatar.textContent = initialOf(entry.name);
 
     const name = document.createElement('span');
@@ -3212,7 +3216,7 @@ function onChatMessage(msg) {
     id: msg.id || `${Date.now()}-${Math.random()}`,
     from: msg.from,
     name: typeof msg.name === 'string' ? msg.name : 'Convidado',
-    nameColor: typeof msg.nameColor === 'string' ? msg.nameColor : '#c4b5fd',
+    nameColor: safeNameColor(msg.nameColor),
     text: msg.text.slice(0, 800),
     ts: Number(msg.ts) || Date.now()
   };
@@ -3238,7 +3242,7 @@ function appendMessage(message, live) {
   header.className = 'chat-author';
 
   const author = document.createElement('span');
-  author.style.color = message.nameColor || '#c4b5fd';
+  author.style.color = safeNameColor(message.nameColor);
   author.textContent = own ? `${message.name} (você)` : message.name;
 
   const time = document.createElement('span');

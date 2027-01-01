@@ -2,6 +2,8 @@
 <html lang="pt-BR">
 <head>
   <meta charset="utf-8">
+  <meta name="referrer" content="same-origin">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' https://fonts.googleapis.com 'sha256-X9ATHT0RLBYZME32mAhYF8zUX2LoXyyS/qlGvuMbIDw=' 'sha256-NzRUOy478e7iT2W9/CxHcm8R7xTs1Ejh7XMSzXX3mbI='; style-src-attr 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' https://fonts.gstatic.com; connect-src 'self' https://0.peerjs.com wss://0.peerjs.com wss://broker.emqx.io:8084 wss://broker.hivemq.com:8884 wss://test.mosquitto.org:8081 wss://mqtt.eclipseprojects.io; media-src 'self' blob: data:; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-src 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
   <title>cosmic live — sala ao vivo</title>
   <meta name="description" content="Sala ao vivo do cosmic live: transmissão de tela, câmera, voz e chat direto no navegador.">
@@ -225,12 +227,12 @@
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
   <!-- modo estático: config + PeerJS + camada de sala antes do watch.js -->
-    <script src="./config.js?v=20261227e-tela10"></script>
+    <script src="./config.js?v=20270101-seg1"></script>
     <script src="./vendor/peerjs.min.js?v=20261227e-tela10"></script>
     <script src="./signal-mqtt.js?v=20261227e-tela10"></script>
     <script src="./media-signal.js?v=20261227e-tela10"></script>
-    <script src="./peer-room.js?v=20261227e-tela10"></script>
+    <script src="./peer-room.js?v=20270101-seg1"></script>
     <script src="./cosmic-fx.js?v=20261227e-tela10" defer></script>
-    <script type="module" src="./watch.js?v=20261227e-tela10"></script>
+    <script type="module" src="./watch.js?v=20270101-seg1"></script>
 </body>
 </html>
